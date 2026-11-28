@@ -2,7 +2,7 @@
  "name": "Rescue Paws",
  "short_name": "Rescue Paws",
  "start_url": ".",
- "display": "standalone",
+ "display": "fullscreen",
  "orientation": "any",
  "background_color": "#e6f4ff",
  "theme_color": "#e6f4ff",

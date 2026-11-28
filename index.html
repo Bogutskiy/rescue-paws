@@ -2,6 +2,7 @@
 <html lang="uk"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#e6f4ff">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
 <style>:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0;font:14px system-ui}[hidden]{display:none!important}img{max-width:100%}html,body{-webkit-tap-highlight-color:transparent}</style>
 <title>Rescue Paws Beta</title>
@@ -22,7 +23,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.buy{background:var(--accent);color:var(--accent-ink);border-color:var(--accent-ink)}
 .mini{font-size:12px;padding:2px 8px}
-#yard{position:relative;height:210px;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(#9fd8ff 0 62%,var(--grass) 62%)}
+#yard{position:relative;height:210px;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(#5fb4ff 0,#ffd9ea 62%,#7fdc8a 62%)}
 #yard .it{position:absolute;line-height:1;transform:translateX(-50%)}
 #yard canvas#yd{position:absolute;left:46%;bottom:2%;transform:translateX(-50%)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -47,13 +48,23 @@ canvas#cv{position:relative;width:100%;aspect-ratio:16/9;display:block;touch-act
 .dbox button{grid-column:1/-1;justify-self:end}
 .av{overflow:hidden;width:56px;height:56px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;font:800 24px var(--display);color:#fff}
 .dtx small{display:block;color:var(--muted)}.dtx p{margin:6px 0 0}
+body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{min-height:40px}.mini{min-height:32px}
+#play{position:sticky;bottom:8px;z-index:4;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+#run{position:fixed;inset:0;z-index:5;background:#9fd8ff}
+#run .stage{position:absolute;inset:0;border:0;border-radius:0}
+canvas#cv{aspect-ratio:auto;height:100%}
+#run .hint{display:none}
+#rot{display:none;position:absolute;inset:0;z-index:4;background:rgba(23,48,74,.88);color:#fff;align-items:center;justify-content:center;text-align:center;font:800 22px var(--display);padding:24px}
+@media (orientation:portrait){#rot{display:flex}}
+@media (max-height:500px){#res .box{padding:10px 14px;gap:3px}#res h2{font-size:22px}}
 .hint{color:var(--muted);font-size:13px;text-align:center}
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 </style>
 
 <div id="app">
  <div class="top"><h1>Rescue Paws<span class="beta">BETA</span></h1>
-  <div class="wallet"><span class="pill">🪙 <span id="coins"></span></span><span class="pill">💎 <span id="gems"></span></span><button class="mini" id="mus"></button><button class="mini" id="story">📖 Історія</button><button class="mini" id="demoGems" title="Демо: без реальної оплати">+50 💎 демо</button></div></div>
+  <div class="wallet"><span class="pill">🪙 <span id="coins"></span></span><span class="pill">💎 <span id="gems"></span></span><button class="mini" id="fs">⛶ Повний екран</button><button class="mini" id="mus"></button><button class="mini" id="story">📖 Історія</button><button class="mini" id="demoGems" title="Демо: без реальної оплати">+50 💎 демо</button></div></div>
  <section id="home" style="display:flex;flex-direction:column;gap:12px">
   <div id="yard"></div>
   <div class="tabs" role="tablist" id="tabs">
@@ -65,6 +76,7 @@ canvas#cv{position:relative;width:100%;aspect-ratio:16/9;display:block;touch-act
   <div class="hint">Дві дії: тап / Пробіл / ↑ — стрибок, ще раз у повітрі — трюк. Їжа дає сили, монети йдуть на двір.</div>
  </section>
  <section id="run" hidden>
+  <div id="rot">↻ Поверніть телефон горизонтально, щоб грати</div>
   <div class="stage"><canvas id="gl"></canvas><canvas id="cv" width="960" height="540"></canvas><div id="res" hidden></div></div>
   <div class="hint">Тап по екрану / Пробіл / ↑ — стрибок (3D-мультяшна версія). У повітрі ще раз — трюк (кульбіт). Приземлення після трюку дає комбо.</div>
  </section>
@@ -113,12 +125,12 @@ const can=(cost,cur)=>(cur==='g'?S.gems:S.coins)>=cost;
 function pay(cost,cur){if(!can(cost,cur))return false;if(cur==='g')S.gems-=cost;else S.coins-=cost;return true}
 
 /* ---------- 3D builders (three.js r128, toon shading + ink outlines) ---------- */
-const GRAD=(()=>{const t=new THREE.DataTexture(new Uint8Array([110,190,255]),3,1,THREE.LuminanceFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+const GRAD=(()=>{const t=new THREE.DataTexture(new Uint8Array([140,255]),2,1,THREE.LuminanceFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
 const MATS={},tm=c=>MATS[c]||(MATS[c]=new THREE.MeshToonMaterial({color:c,gradientMap:GRAD}));
 const OUT=new THREE.MeshBasicMaterial({color:0x17304a,side:THREE.BackSide});
 const SPH=new THREE.SphereGeometry(1,20,14),CONE=new THREE.ConeGeometry(1,1,12),CYL=new THREE.CylinderGeometry(1,1,1,12),BOX=new THREE.BoxGeometry(1,1,1);
 function part(geo,col,pos,scl,ol){const m=new THREE.Mesh(geo,tm(col));m.position.set(pos[0],pos[1],pos[2]);m.scale.set(scl[0],scl[1],scl[2]);m.castShadow=true;
- if(ol!==false){const o=new THREE.Mesh(geo,OUT);o.scale.setScalar(ol||1.08);m.add(o)}return m}
+ if(ol!==false){const o=new THREE.Mesh(geo,OUT);o.scale.setScalar(ol||1.12);m.add(o)}return m}
 function makeDog(sk){
  const root=new THREE.Group(),flip=new THREE.Group(),inner=new THREE.Group(),legs=[];
  flip.position.y=.42;inner.position.y=-.42;flip.add(inner);root.add(flip);
@@ -130,7 +142,7 @@ function makeDog(sk){
  A(part(SPH,sk.sag,[.53,.58,0],[.1,.07,.08]));
  A(part(SPH,'#111111',[.62,.6,0],[.03,.03,.03],false));
  [-1,1].forEach(z=>{
-  A(part(SPH,'#111111',[.49,.67,z*.08],[.025,.03,.025],false));
+  A(part(SPH,'#2a1a12',[.5,.66,z*.105],[.045,.06,.025],false));A(part(SPH,'#ffffff',[.512,.685,z*.122],[.016,.02,.01],false));A(part(SPH,'#ffffff',[.49,.64,z*.122],[.008,.01,.006],false));A(part(SPH,'#ff9bb0',[.45,.585,z*.12],[.04,.022,.012],false));
   const e=A(part(CONE,sk.ear,[.35,.8,z*.1],[.07,.17,.05],1.15));e.rotation.x=z*.3;
   [.2,-.2].forEach(x=>{const p=new THREE.Group();p.position.set(x,.3,z*.11);
    p.add(part(CYL,sk.body,[0,-.15,0],[.045,.3,.045],1.3),part(SPH,sk.body,[.01,-.29,0],[.07,.05,.06]));
@@ -145,7 +157,7 @@ function poseDog(r,t,mode,rot){ // mode: run | air | idle
 function mkPlat(p){
  const g=new THREE.Group(),top=(H-p.y)*.01,w=p.w*.01,x=p.x*.01,mid=x+w/2;
  const dirt=new THREE.Mesh(BOX,tm('#8a5a34'));dirt.scale.set(w,top+.9,3.2);dirt.position.set(mid,(top-1.1)/2,0);dirt.receiveShadow=true;
- const gr=new THREE.Mesh(BOX,tm('#58b05f'));gr.scale.set(w+.1,.16,3.3);gr.position.set(mid,top-.06,0);gr.receiveShadow=true;g.add(dirt,gr);
+ const gr=new THREE.Mesh(BOX,tm('#6fd16f'));gr.scale.set(w+.1,.16,3.3);gr.position.set(mid,top-.06,0);gr.receiveShadow=true;g.add(dirt,gr);
  for(let i=0,n=Math.floor(R(0,3));i<n;i++)g.add(part(SPH,'#4caf50',[x+R(.3,w-.3),top+.1,-R(1,1.5)],[.3,.26,.3],1.06));
  if(Math.random()<.5){const tx=x+R(.3,w-.3),tz=-R(1.7,2.4);g.add(part(CYL,'#7a4e2a',[tx,top+.5,tz],[.08,1,.08],1.15),part(SPH,'#3f9e4f',[tx,top+1.25,tz],[.5,.5,.5],1.05))}
  if(Math.random()<.6){const m=new THREE.Mesh(SPH,tm('#7cc489'));m.scale.set(R(2,3.5),R(1,1.8),1.6);m.position.set(x+R(0,w),-.5,-R(9,13));g.add(m)}
@@ -163,6 +175,8 @@ function mkFinish(gx,kx,y){const g=new THREE.Group(),top=(H-y)*.01;
  const t=part(CYL,c,[-.2,.3,0],[.03,.3,.03]);t.rotation.z=.6;k.add(t);k.position.set(kx*.01,top,0);k.rotation.y=Math.PI;k.name='kitten';g.add(k);
  g.add(part(CYL,'#7a4e2a',[kx*.01+1,top+.8,-.8],[.15,1.6,.15]),part(SPH,'#3f9e4f',[kx*.01+1,top+2,-.8],[.9,.8,.9]));return g}
 
+function goFull(){try{const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}catch(x){}}
+$('#fs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else goFull()};
 /* ---------- Music (WebAudio, generated: no audio files) ---------- */
 const MUS={on:true,ctx:null,gain:null,mode:null,want:null,step:0,next:0,timer:0};
 try{MUS.on=localStorage.getItem('rp.mus')!=='0'}catch(e){}
@@ -221,7 +235,7 @@ const INTRO=[['mar','Увага, пости! Після бурі в Затишн
  ['yar','Командир «Лапи-1» Ярослава Богуцька. Правило одне: ми не кидаємо нікого. Ось Рекс, німецька вівчарка. Тепер він ваш напарник.'],
  ['tar','Я Тарас Громов, навчатиму вас. Тримай шкалу сил: збирай їжу на бігу, а перед виходом бери бусти з холодильника. У повітрі стрибни ще раз, і вийде трюк. Вперед, на перше кошеня!']];
 const WINQ=[['yar','Перше кошеня врятоване. Так починається наша служба. Гарна робота.'],['mer','Місто бачить вашу роботу. У центрі знову світло. Продовжуйте.'],['tar','Ти вже майже професіонал. Прикрась двір: собаці теж потрібен відпочинок.'],['yar','Забудовник Кошель скуповує двори під парковку. Затишні двори це наша відповідь. Прикрашайте.']];
-const YAR_AV='<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="56" rx="35" ry="40" fill="#8a5a3c"/><path d="M8 100Q12 74 50 74Q88 74 92 100Z" fill="#5fc4b0"/><path d="M38 74L50 100L62 74Z" fill="#1b1b22"/><ellipse cx="50" cy="52" rx="24" ry="27" fill="#f6d5bd"/><path d="M25 48Q28 20 50 20Q72 20 75 48Q62 33 50 36Q38 33 25 48Z" fill="#8a5a3c"/><circle cx="41" cy="55" r="3.2" fill="#3b2417"/><circle cx="59" cy="55" r="3.2" fill="#3b2417"/><circle cx="42" cy="54" r="1" fill="#fff"/><circle cx="60" cy="54" r="1" fill="#fff"/><circle cx="35" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><circle cx="65" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><path d="M44 66Q50 71 56 66" stroke="#b5604f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="59" r="1.8" fill="#e0a800"/><circle cx="74" cy="59" r="1.8" fill="#e0a800"/></svg>';
+const YAR_AV='<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="56" rx="35" ry="40" fill="#8a5a3c"/><path d="M8 100Q12 74 50 74Q88 74 92 100Z" fill="#5fc4b0"/><path d="M38 74L50 100L62 74Z" fill="#1b1b22"/><ellipse cx="50" cy="52" rx="24" ry="27" fill="#f6d5bd"/><path d="M25 48Q28 20 50 20Q72 20 75 48Q62 33 50 36Q38 33 25 48Z" fill="#8a5a3c"/><ellipse cx="40" cy="55" rx="5" ry="6.5" fill="#3b2417"/><ellipse cx="60" cy="55" rx="5" ry="6.5" fill="#3b2417"/><circle cx="42" cy="52.5" r="2" fill="#fff"/><circle cx="62" cy="52.5" r="2" fill="#fff"/><circle cx="38.5" cy="58" r="1" fill="#fff"/><circle cx="58.5" cy="58" r="1" fill="#fff"/><circle cx="35" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><circle cx="65" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><path d="M44 66Q50 71 56 66" stroke="#b5604f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="59" r="1.8" fill="#e0a800"/><circle cx="74" cy="59" r="1.8" fill="#e0a800"/></svg>';
 let dq=[],dcb=null;
 function say(list,cb){dq=list.slice();dcb=cb;nextLine()}
 function nextLine(){const l=dq.shift();if(!l){$('#dlg').hidden=true;if(dcb)dcb();return}const c=CH[l[0]];$('#dav').style.background=l[0]==='yar'?'#bfe6ff':c.c;if(l[0]==='yar')$('#dav').innerHTML=YAR_AV;else $('#dav').textContent=c.n[0];$('#dnm').textContent=c.n;$('#drl').textContent=c.r;$('#dtxt').textContent=l[1];$('#dlg').hidden=false}
@@ -272,9 +286,12 @@ $('#demoGems').onclick=()=>{S.gems+=50;refresh()};
 
 /* ---------- Run ---------- */
 const cv=$('#cv'),cx=cv.getContext('2d');
-let RN=null,scene,cam,sun,world,lw=0;
+let RN=null,scene,cam,sun,world,petals,lw=0,lh=0;
 try{RN=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true});RN.setPixelRatio(Math.min(devicePixelRatio,2));RN.shadowMap.enabled=true;RN.shadowMap.type=THREE.PCFSoftShadowMap;
- scene=new THREE.Scene();scene.background=new THREE.Color(0x9fd8ff);scene.fog=new THREE.Fog(0xcfeaff,14,40);
+ scene=new THREE.Scene();const skc=document.createElement('canvas');skc.width=2;skc.height=256;const sg=skc.getContext('2d'),gg=sg.createLinearGradient(0,0,0,256);gg.addColorStop(0,'#3d9bff');gg.addColorStop(.6,'#9fd4ff');gg.addColorStop(1,'#ffe3f0');sg.fillStyle=gg;sg.fillRect(0,0,2,256);scene.background=new THREE.CanvasTexture(skc);scene.fog=new THREE.Fog(0xe8f1ff,16,42);
+ const PN=140,pp=new Float32Array(PN*3);for(let i=0;i<PN;i++){pp[i*3]=Math.random()*16-8;pp[i*3+1]=Math.random()*6;pp[i*3+2]=Math.random()*8-3}
+ const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+ petals=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffb7d5,size:.16,transparent:true,opacity:.9,depthWrite:false,alphaTest:.3,map:(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.ellipse(16,16,9,14,.6,0,7);x.fill();return new THREE.CanvasTexture(c)})()}));petals.frustumCulled=false;scene.add(petals);
  cam=new THREE.PerspectiveCamera(40,16/9,.1,80);
  scene.add(new THREE.HemisphereLight(0xffffff,0x88aa88,.9));
  sun=new THREE.DirectionalLight(0xffffff,.85);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
@@ -300,7 +317,7 @@ function startRun(){
  G.mesh=makeDog(sk);world.add(G.mesh);
  G.shMesh=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0x4aa8ff,transparent:true,opacity:.3}));G.shMesh.scale.setScalar(.8);world.add(G.shMesh);
  save();
- music('run');$('#home').hidden=true;$('#run').hidden=false;$('#res').hidden=true;lw=0;
+ music('run');$('#home').hidden=true;$('#run').hidden=false;$('#res').hidden=true;lw=0;lh=0;
  last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function gen(){
@@ -364,8 +381,8 @@ function end(win,msg,kind){
 }
 function toHome(){cancelAnimationFrame(raf);G=null;scene.remove(world);music('home');$('#run').hidden=true;$('#home').hidden=false;refresh()}
 function loop(now){
- const dt=Math.min(.033,(now-last)/1000);last=now;
- if(!G.over)update(dt);
+ const dt=Math.max(0,Math.min(.033,(now-last)/1000));last=now;
+ if(!G.over&&innerWidth>=innerHeight)update(dt);
  render(dt);raf=requestAnimationFrame(loop);
 }
 function sync3D(){const g=G;
@@ -375,7 +392,9 @@ function sync3D(){const g=G;
  if(g.kitten&&!g.km){g.km=mkFinish(g.goalX,g.kitten,g.finY);world.add(g.km)}}
 function render(dt){
  const g=G,d=g.dog,t=g.t,c=cx;
- const w=cv.clientWidth;if(w&&w!==lw){lw=w;RN.setSize(w,cv.clientHeight,false)}
+ const cw=cv.clientWidth,ch=cv.clientHeight;if(cw&&(cw!==lw||ch!==lh)){lw=cw;lh=ch;RN.setSize(cw,ch,false);cam.aspect=cw/ch;cam.updateProjectionMatrix();const k=Math.min(devicePixelRatio||1,2);cv.width=Math.round(cw*k);cv.height=Math.round(ch*k)}
+ if(!lh)return;
+ const S2=cv.height/H,LW=cv.width/S2;c.setTransform(S2,0,0,S2,0,0);
  sync3D();
  const dx=d.x*.01,dy=(H-d.y)*.01;
  g.mesh.position.set(dx,dy,0);poseDog(g.mesh,t,d.ground?'run':'air',d.rot);
@@ -386,24 +405,27 @@ function render(dt){
  g.camY+=((1.9+dy*.25)-g.camY)*Math.min(1,dt*4);
  cam.position.set(dx+.6,g.camY+.8,7.6);cam.lookAt(dx+2.2,g.camY,0);
  sun.position.set(dx+3,8,6);sun.target.position.set(dx,0,0);
+ const pa=petals.geometry.attributes.position;for(let i=0;i<pa.count;i++){let x=pa.getX(i)-dt*.8,y=pa.getY(i)-dt*.5,z=pa.getZ(i);if(y<0)y=6;if(x<dx-8)x+=16;if(x>dx+8)x-=16;pa.setXYZ(i,x,y+Math.sin(t*2+i)*.002,z)}pa.needsUpdate=true;
  RN.render(scene,cam);
  // HUD (2D overlay)
- c.clearRect(0,0,W,H);
- const proj=(x,y)=>{const v=new THREE.Vector3(x*.01,(H-y)*.01,.5).project(cam);return[(v.x+1)/2*W,(1-v.y)/2*H]};
+ c.clearRect(0,0,LW,H);
+ const proj=(x,y)=>{const v=new THREE.Vector3(x*.01,(H-y)*.01,.5).project(cam);return[(v.x+1)/2*LW,(1-v.y)/2*H]};
  c.textAlign='center';c.font='800 22px "Baloo 2",sans-serif';c.lineWidth=4;c.strokeStyle='#17304a';
  for(const p of g.pop){c.globalAlpha=1-p.t;c.fillStyle=p.col;const q=proj(p.x,p.y);c.strokeText(p.s,q[0],q[1]-p.t*40);c.fillText(p.s,q[0],q[1]-p.t*40)}
  c.globalAlpha=1;
- c.textAlign='left';c.fillStyle='#fff';c.lineWidth=3;
+ c.save();c.scale(1.4,1.4);c.textAlign='left';c.fillStyle='#fff';c.lineWidth=3;
  const e=Math.max(0,g.energy);c.fillRect(16,16,230,20);c.fillStyle=e<25?'#d64545':'#2f9e55';c.fillRect(16,16,230*e/100,20);c.strokeRect(16,16,230,20);
  c.font='800 16px "Baloo 2",sans-serif';c.fillStyle='#fff';c.strokeText('⚡ сили',24,32);c.fillText('⚡ сили',24,32);
  const dist=Math.min(GOAL_M,Math.floor(d.x/40)),tx=`🪙 ${g.coins}   ${dist}/${GOAL_M} м${g.combo>1?'   комбо x'+g.combo:''}   ${g.boosts}`;
  c.strokeText(tx,16,62);c.fillText(tx,16,62);
- c.fillStyle='#fff';c.fillRect(16,72,230,6);c.fillStyle='#ff9f1c';c.fillRect(16,72,230*dist/GOAL_M,6);
+ c.fillStyle='#fff';c.fillRect(16,72,230,6);c.fillStyle='#ff9f1c';c.fillRect(16,72,230*dist/GOAL_M,6);c.restore();
+ if(!g.over){c.save();c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;for(let i=0;i<8;i++){const y=(i*137+g.t*40*i)%H,x0=(g.t*1400+i*311)%(LW+400)-200,ln=120+i*18;c.beginPath();c.moveTo(LW-x0,y);c.lineTo(LW-x0+ln,y);c.stroke()}c.restore()}
+ if(g.t<5){c.textAlign='center';c.fillStyle='#fff';c.strokeStyle='#17304a';c.lineWidth=4;c.font='800 26px "Baloo 2",sans-serif';const m='Тап по екрану — стрибок · ще раз у повітрі — трюк';c.strokeText(m,LW/2,H-24);c.fillText(m,LW/2,H-24)}
 }
 function jump(){if(G&&!G.over)G.jumpQ=true}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)){if(G)e.preventDefault();if(!e.repeat)jump()}});
-$('#play').onclick=startRun;
+$('#play').onclick=()=>{goFull();startRun()};
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
 refresh();requestAnimationFrame(homeLoop);music('home');
 if(!S.intro)say(INTRO,()=>{S.intro=1;save()});
