@@ -23,7 +23,7 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 button:disabled{opacity:.45;cursor:not-allowed}
 button.buy{background:var(--accent);color:var(--accent-ink);border-color:var(--accent-ink)}
 .mini{font-size:12px;padding:2px 8px}
-#yard{position:relative;height:210px;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(#2b4a9e 0,#ff9a4d 55%,#ffd27a 62%,#6ab86a 62%)}
+#yard{position:relative;height:210px;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:linear-gradient(#a9d4ee 0,#fff2d0 62%,#8db85a 62%)}
 #yard .it{position:absolute;line-height:1;transform:translateX(-50%)}
 #yard canvas#yd{position:absolute;left:46%;bottom:2%;transform:translateX(-50%)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -55,6 +55,7 @@ button{min-height:40px}.mini{min-height:32px}
 #run .stage{position:absolute;inset:0;border:0;border-radius:0}
 canvas#cv{aspect-ratio:auto;height:100%}
 #run .hint{display:none}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 #rot{display:none;position:absolute;inset:0;z-index:4;background:rgba(23,48,74,.88);color:#fff;align-items:center;justify-content:center;text-align:center;font:800 22px var(--display);padding:24px}
 @media (orientation:portrait){#rot{display:flex}}
 @media (max-height:500px){#res .box{padding:10px 14px;gap:3px}#res h2{font-size:22px}}
@@ -130,14 +131,14 @@ const MATS={},tm=c=>MATS[c]||(MATS[c]=new THREE.MeshToonMaterial({color:c,gradie
 const OUT=new THREE.MeshBasicMaterial({color:0x0b0b12,side:THREE.BackSide});
 const SPH=new THREE.SphereGeometry(1,20,14),CONE=new THREE.ConeGeometry(1,1,12),CYL=new THREE.CylinderGeometry(1,1,1,12),BOX=new THREE.BoxGeometry(1,1,1);
 function part(geo,col,pos,scl,ol){const m=new THREE.Mesh(geo,tm(col));m.position.set(pos[0],pos[1],pos[2]);m.scale.set(scl[0],scl[1],scl[2]);m.castShadow=true;
- if(ol!==false){const o=new THREE.Mesh(geo,OUT);o.scale.setScalar(ol||1.16);m.add(o)}return m}
+ if(ol!==false){const o=new THREE.Mesh(geo,OUT);o.scale.setScalar(ol||1.07);m.add(o)}return m}
 function makeDog(sk){
  const root=new THREE.Group(),flip=new THREE.Group(),inner=new THREE.Group(),legs=[];
  flip.position.y=.42;inner.position.y=-.42;flip.add(inner);root.add(flip);
  const A=m=>{inner.add(m);return m};
  A(part(SPH,sk.body,[0,.42,0],[.33,.2,.2]));
  A(part(SPH,sk.sag,[-.03,.5,0],[.26,.15,.205],false));
- A(part(SPH,'#e63946',[.12,.47,0],[.07,.22,.215],false));
+ A(part(SPH,'#6d8a4a',[.12,.47,0],[.07,.22,.215],false));A(part(SPH,'#f28c28',[.27,.5,0],[.03,.19,.21],false));
  A(part(SPH,sk.body,[.4,.62,0],[.15,.15,.15]));
  A(part(SPH,sk.sag,[.53,.58,0],[.1,.07,.08]));
  A(part(SPH,'#111111',[.62,.6,0],[.03,.03,.03],false));
@@ -149,6 +150,7 @@ function makeDog(sk){
    inner.add(p);legs.push(p)})});
  const band=part(new THREE.TorusGeometry(1,.2,8,20),'#1e4fd8',[.4,.7,0],[.13,.13,.13],false);band.rotation.x=Math.PI/2;band.rotation.y=.3;A(band);
  A(part(BOX,'#c9d3dc',[.525,.715,0],[.02,.07,.11],1.2));A(part(SPH,'#222222',[.538,.715,0],[.008,.02,.02],false));
+ [[-.04,.5],[0,.1],[.04,-.3]].forEach(a=>{const sp=part(CONE,sk.sag,[.36,.79,a[0]],[.035,.11,.035],1.25);sp.rotation.z=a[1];A(sp)});
  const tail=new THREE.Group();tail.position.set(-.3,.52,0);tail.add(part(CONE,sk.body,[0,.14,0],[.05,.3,.05],1.2));tail.rotation.z=1.1;inner.add(tail);
  root.userData={legs,tail,flip};root.scale.setScalar(sk.sc*1.15);
  return root}
@@ -160,11 +162,11 @@ const PUFFM=new THREE.MeshBasicMaterial({color:0xfff2dd});
 function puff(x,y){for(let i=0;i<5;i++){const m=new THREE.Mesh(SPH,PUFFM);m.scale.setScalar(.09+Math.random()*.06);m.position.set(x*.01,(H-y)*.01+.05,Math.random()*.3-.15);world.add(m);G.fx.push({m,vx:Math.random()*1.2-1.1,vy:Math.random()*.8,l:.4})}}
 function mkPlat(p){
  const g=new THREE.Group(),top=(H-p.y)*.01,w=p.w*.01,x=p.x*.01,mid=x+w/2;
- const dirt=new THREE.Mesh(BOX,tm('#8a5a34'));dirt.scale.set(w,top+.9,3.2);dirt.position.set(mid,(top-1.1)/2,0);dirt.receiveShadow=true;
- const gr=new THREE.Mesh(BOX,tm('#6fd16f'));gr.scale.set(w+.1,.16,3.3);gr.position.set(mid,top-.06,0);gr.receiveShadow=true;g.add(dirt,gr);
- for(let i=0,n=Math.floor(R(0,3));i<n;i++)g.add(part(SPH,'#4caf50',[x+R(.3,w-.3),top+.1,-R(1,1.5)],[.3,.26,.3],1.06));
- if(Math.random()<.5){const tx=x+R(.3,w-.3),tz=-R(1.7,2.4);g.add(part(CYL,'#7a4e2a',[tx,top+.5,tz],[.08,1,.08],1.15),part(SPH,'#3f9e4f',[tx,top+1.25,tz],[.5,.5,.5],1.05))}
- if(Math.random()<.6){const m=new THREE.Mesh(SPH,tm('#5b6fae'));m.scale.set(R(2,3.5),R(1,1.8),1.6);m.position.set(x+R(0,w),-.5,-R(9,13));g.add(m)}
+ const dirt=new THREE.Mesh(BOX,tm('#c48a4c'));dirt.scale.set(w,top+.9,3.2);dirt.position.set(mid,(top-1.1)/2,0);dirt.receiveShadow=true;
+ const gr=new THREE.Mesh(BOX,tm('#8db85a'));gr.scale.set(w+.1,.16,3.3);gr.position.set(mid,top-.06,0);gr.receiveShadow=true;g.add(dirt,gr);
+ for(let i=0,n=Math.floor(R(0,3));i<n;i++)g.add(part(SPH,'#6f9a45',[x+R(.3,w-.3),top+.1,-R(1,1.5)],[.3,.26,.3],1.06));
+ if(Math.random()<.5){const tx=x+R(.3,w-.3),tz=-R(1.7,2.4);g.add(part(CYL,'#7a4e2a',[tx,top+.5,tz],[.08,1,.08],1.15),part(SPH,'#5d8f3c',[tx,top+1.25,tz],[.5,.5,.5],1.05))}
+ if(Math.random()<.6){const m=new THREE.Mesh(SPH,tm('#a8c0a6'));m.scale.set(R(2,3.5),R(1,1.8),1.6);m.position.set(x+R(0,w),-.5,-R(9,13));g.add(m)}
  if(Math.random()<.3){const tx=x+R(.6,w-.6),tz=-R(1.1,1.6);[-.5,.5].forEach(o=>g.add(part(CYL,'#c8321f',[tx+o,top+.6,tz],[.06,1.2,.06],1.25)));g.add(part(BOX,'#c8321f',[tx,top+.95,tz],[1.4,.07,.1],1.2),part(BOX,'#15151c',[tx,top+1.25,tz],[1.7,.07,.14],1.2))}
  if(Math.random()<.35){const lx=x+R(.3,w-.3);g.add(part(CYL,'#4a3322',[lx,top+.5,-.9],[.03,1,.03],1.3),part(SPH,'#ff7a1a',[lx,top+1.1,-.9],[.14,.2,.14],1.15))}
  if(Math.random()<.5){const c=new THREE.Group();[[0,0,.7],[.7,-.1,.55],[-.7,-.1,.5]].forEach(a=>{const s=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xffffff}));s.position.set(a[0],a[1],0);s.scale.setScalar(a[2]);c.add(s)});c.position.set(x+R(0,w),R(5,7),-14);g.add(c)}
@@ -179,7 +181,7 @@ function mkFinish(gx,kx,y){const g=new THREE.Group(),top=(H-y)*.01;
  const k=new THREE.Group(),c='#f4a259';
  k.add(part(SPH,c,[0,.17,0],[.17,.15,.15]),part(SPH,c,[.14,.3,0],[.12,.12,.12]),part(CONE,c,[.12,.43,.06],[.04,.08,.03]),part(CONE,c,[.12,.43,-.06],[.04,.08,.03]),part(SPH,'#111111',[.24,.32,.05],[.02,.02,.02],false),part(SPH,'#111111',[.24,.32,-.05],[.02,.02,.02],false));
  const t=part(CYL,c,[-.2,.3,0],[.03,.3,.03]);t.rotation.z=.6;k.add(t);k.position.set(kx*.01,top,0);k.rotation.y=Math.PI;k.name='kitten';g.add(k);
- g.add(part(CYL,'#7a4e2a',[kx*.01+1,top+.8,-.8],[.15,1.6,.15]),part(SPH,'#3f9e4f',[kx*.01+1,top+2,-.8],[.9,.8,.9]));return g}
+ g.add(part(CYL,'#7a4e2a',[kx*.01+1,top+.8,-.8],[.15,1.6,.15]),part(SPH,'#5d8f3c',[kx*.01+1,top+2,-.8],[.9,.8,.9]));return g}
 
 function goFull(){try{const e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(x){}}).catch(()=>{})}catch(x){}}
 $('#fs').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else goFull()};
@@ -241,7 +243,7 @@ const INTRO=[['mar','Увага, пости! Після бурі в Затишн
  ['yar','Командир «Лапи-1» Ярослава Богуцька. Правило одне: ми не кидаємо нікого. Ось Рекс, німецька вівчарка. Тепер він ваш напарник.'],
  ['tar','Я Тарас Громов, навчатиму вас. Тримай шкалу сил: збирай їжу на бігу, а перед виходом бери бусти з холодильника. У повітрі стрибни ще раз, і вийде трюк. Вперед, на перше кошеня!']];
 const WINQ=[['yar','Перше кошеня врятоване. Так починається наша служба. Гарна робота.'],['mer','Місто бачить вашу роботу. У центрі знову світло. Продовжуйте.'],['tar','Ти вже майже професіонал. Прикрась двір: собаці теж потрібен відпочинок.'],['yar','Забудовник Кошель скуповує двори під парковку. Затишні двори це наша відповідь. Прикрашайте.']];
-const YAR_AV='<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="56" rx="35" ry="40" fill="#8a5a3c"/><path d="M8 100Q12 74 50 74Q88 74 92 100Z" fill="#5fc4b0"/><path d="M38 74L50 100L62 74Z" fill="#1b1b22"/><ellipse cx="50" cy="52" rx="24" ry="27" fill="#f6d5bd"/><path d="M25 48Q28 20 50 20Q72 20 75 48Q62 33 50 36Q38 33 25 48Z" fill="#8a5a3c"/><ellipse cx="40" cy="55" rx="5" ry="6.5" fill="#3b2417"/><ellipse cx="60" cy="55" rx="5" ry="6.5" fill="#3b2417"/><circle cx="42" cy="52.5" r="2" fill="#fff"/><circle cx="62" cy="52.5" r="2" fill="#fff"/><circle cx="38.5" cy="58" r="1" fill="#fff"/><circle cx="58.5" cy="58" r="1" fill="#fff"/><circle cx="35" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><circle cx="65" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><path d="M44 66Q50 71 56 66" stroke="#b5604f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="59" r="1.8" fill="#e0a800"/><circle cx="74" cy="59" r="1.8" fill="#e0a800"/></svg>';
+const YAR_AV='<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="56" rx="35" ry="40" fill="#8a5a3c"/><path d="M8 100Q12 74 50 74Q88 74 92 100Z" fill="#5fc4b0"/><path d="M38 74L50 100L62 74Z" fill="#1b1b22"/><ellipse cx="50" cy="52" rx="24" ry="27" fill="#f6d5bd"/><path d="M25 48Q28 20 50 20Q72 20 75 48Q62 33 50 36Q38 33 25 48Z" fill="#8a5a3c"/><path d="M25 40Q50 30 75 40L75 46Q50 37 25 46Z" fill="#2a3f9e"/><rect x="42" y="34" width="16" height="9" rx="2" fill="#cfd8e0" stroke="#555" stroke-width=".8"/><circle cx="50" cy="38.5" r="2" fill="#444"/><ellipse cx="40" cy="55" rx="5" ry="6.5" fill="#3b2417"/><ellipse cx="60" cy="55" rx="5" ry="6.5" fill="#3b2417"/><circle cx="42" cy="52.5" r="2" fill="#fff"/><circle cx="62" cy="52.5" r="2" fill="#fff"/><circle cx="38.5" cy="58" r="1" fill="#fff"/><circle cx="58.5" cy="58" r="1" fill="#fff"/><circle cx="35" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><circle cx="65" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><path d="M44 66Q50 71 56 66" stroke="#b5604f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="59" r="1.8" fill="#e0a800"/><circle cx="74" cy="59" r="1.8" fill="#e0a800"/></svg>';
 let dq=[],dcb=null;
 function say(list,cb){dq=list.slice();dcb=cb;nextLine()}
 function nextLine(){const l=dq.shift();if(!l){$('#dlg').hidden=true;if(dcb)dcb();return}const c=CH[l[0]];$('#dav').style.background=l[0]==='yar'?'#bfe6ff':c.c;if(l[0]==='yar')$('#dav').innerHTML=YAR_AV;else $('#dav').textContent=c.n[0];$('#dnm').textContent=c.n;$('#drl').textContent=c.r;$('#dtxt').textContent=l[1];$('#dlg').hidden=false}
@@ -294,13 +296,13 @@ $('#demoGems').onclick=()=>{S.gems+=50;refresh()};
 const cv=$('#cv'),cx=cv.getContext('2d');
 let RN=null,scene,cam,sun,world,petals,lw=0,lh=0;
 try{RN=new THREE.WebGLRenderer({canvas:$('#gl'),antialias:true});RN.setPixelRatio(Math.min(devicePixelRatio,2));RN.shadowMap.enabled=true;RN.shadowMap.type=THREE.PCFSoftShadowMap;
- scene=new THREE.Scene();const skc=document.createElement('canvas');skc.width=2;skc.height=256;const sg=skc.getContext('2d'),gg=sg.createLinearGradient(0,0,0,256);gg.addColorStop(0,'#2b4a9e');gg.addColorStop(.45,'#ff8f4a');gg.addColorStop(.8,'#ffd27a');gg.addColorStop(1,'#fff0c9');sg.fillStyle=gg;sg.fillRect(0,0,2,256);scene.background=new THREE.CanvasTexture(skc);scene.fog=new THREE.Fog(0xffc98a,14,40);
+ scene=new THREE.Scene();const skc=document.createElement('canvas');skc.width=2;skc.height=256;const sg=skc.getContext('2d'),gg=sg.createLinearGradient(0,0,0,256);gg.addColorStop(0,'#a9d4ee');gg.addColorStop(.5,'#e8f1e6');gg.addColorStop(.85,'#fff2d0');gg.addColorStop(1,'#fff7e3');sg.fillStyle=gg;sg.fillRect(0,0,2,256);scene.background=new THREE.CanvasTexture(skc);scene.fog=new THREE.Fog(0xfff1d2,14,40);
  const PN=140,pp=new Float32Array(PN*3);for(let i=0;i<PN;i++){pp[i*3]=Math.random()*16-8;pp[i*3+1]=Math.random()*6;pp[i*3+2]=Math.random()*8-3}
  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
  petals=new THREE.Points(pg,new THREE.PointsMaterial({color:0xffb347,size:.16,transparent:true,opacity:.9,depthWrite:false,alphaTest:.3,map:(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';x.beginPath();x.ellipse(16,16,9,14,.6,0,7);x.fill();return new THREE.CanvasTexture(c)})()}));petals.frustumCulled=false;scene.add(petals);
  cam=new THREE.PerspectiveCamera(40,16/9,.1,80);
- scene.add(new THREE.HemisphereLight(0xffffff,0x88aa88,.9));
- sun=new THREE.DirectionalLight(0xffffff,.85);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x88aa88,.55));
+ sun=new THREE.DirectionalLight(0xffffff,.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
  Object.assign(sun.shadow.camera,{left:-7,right:7,top:6,bottom:-6,near:1,far:30});scene.add(sun,sun.target)}catch(e){RN=null}
 
 let G=null,raf=0,last=0;
