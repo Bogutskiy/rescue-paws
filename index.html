@@ -275,7 +275,7 @@ function panel(){
   h=SKINS.map(k=>{const own=S.skins.includes(k.id);const on=S.skin===k.id;
    return `<div class="card${k.prem?' prem':''}"><div class="sw" style="background:linear-gradient(135deg,${k.body} 50%,${k.sag} 50%)"></div><div class="tx"><b>${k.prem?'★ ':''}${k.n}</b><small>${k.sz} · ${k.perk}</small></div>`+
    (own?`<button data-act="pick" data-id="${k.id}" ${on?'disabled':''}>${on?'Обрано':'Обрати'}</button>`:`<button class="buy" data-act="skin" data-id="${k.id}" ${can(k.cost,k.cur)?'':'disabled'}>${money(k.cost,k.cur)}</button>`)+'</div>'}).join('')+
-  '<div class="note">Ще 29 порід зі списку (від вельш-коргі до тибетського мастифа) додамо в наступних збірках. 💎 у бета-версії видаються кнопкою «+50 💎 демо» без реальної оплати.</div>';
+  '<div class="note">Ще 40 порід зі списку додамо в наступних збірках. 💎 у бета-версії видаються кнопкою «+50 💎 демо» без реальної оплати.</div>';
  }else{
   h=DECOR.map(d=>{const own=S.decor.includes(d.id);return `<div class="card"><div class="ic">${d.e}</div><div class="tx"><b>${d.n}</b><small>Комфорт +${d.c}</small></div>`+
    (own?'<button disabled>Стоїть</button>':`<button class="buy" data-act="decor" data-id="${d.id}" ${can(d.cost,'c')?'':'disabled'}>${money(d.cost,'c')}</button>`)+'</div>'}).join('');
