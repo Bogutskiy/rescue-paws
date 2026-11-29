@@ -92,6 +92,8 @@ canvas#cv{aspect-ratio:auto;height:100%}
 #mgmap{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.lvb{font:800 22px var(--display);padding:8px 0;display:flex;flex-direction:column;align-items:center}.lvb small{font-size:12px}.lvb:disabled{opacity:.45}
 #hsp{position:absolute;left:12px;right:12px;bottom:12px;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-size:15px}
 #tnote{position:absolute;right:14px;top:56px;max-width:260px;background:rgba(120,70,20,.85);color:#fff;border:1px solid rgba(255,220,160,.6);border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;cursor:pointer}
+#mg.land #mgb,#mg.land #mgg,#mg.land #mgh{right:var(--bw)}#mg.land #mgh{left:calc((100% - var(--bw))/2)}
+@media (min-width:768px){#hsp{font-size:18px;width:min(720px,90%);left:50%;right:auto;transform:translateX(-50%)}.gc{font-size:22px}#mgb,#hsb{font-size:22px}#mgx,#hsx{font-size:18px;padding:8px 18px}#m3j{width:124px;height:124px;font-size:46px}#m3js{width:170px;height:170px}#m3kn{width:72px;height:72px}#mgh{font-size:18px}}
 #rot{display:none;position:absolute;inset:0;z-index:4;background:rgba(23,48,74,.88);color:#fff;align-items:center;justify-content:center;text-align:center;font:800 22px var(--display);padding:24px}
 @media (orientation:portrait){#rot{display:flex}}
 @media (max-height:500px){#res .box{padding:10px 14px;gap:3px}#res h2{font-size:22px}}
@@ -998,24 +1000,25 @@ function mgLose(){sfx('lose');$('#mgr').innerHTML=`<div class="box"><h2>Ходи
 // --- loop / input
 function mgLoop(now){if(!MG.on)return;const dt=Math.min(.05,Math.max(0,(now-MG.last)/1000));MG.last=now;MG.t+=dt;
  const cv=$('#mc'),cw=cv.clientWidth,ch=cv.clientHeight;if(cw&&(MG.w!==cw||MG.h!==ch)){MG.w=cw;MG.h=ch;MG.r.setSize(cw,ch,false)}
- const fit=cw*(MG.R+.15)/(MG.C+.15),th=Math.round(Math.max(ch*.2,Math.min(ch*.5,ch-fit))),bh=ch-th,dpr=MG.r.getPixelRatio();
+ const land=cw>ch*1.15,K=(MG.R+.15)/(MG.C+.15);let tv,bv;
+ if(land){const bw=Math.min(cw*.62,ch/K);bv={x:cw-Math.max(bw,cw*.4),y:0,w:Math.max(bw,cw*.4),h:ch};tv={x:0,y:0,w:bv.x,h:ch}}
+ else{const bw=Math.min(cw,ch*.8/K),th=Math.round(Math.max(ch*.2,Math.min(ch*.5,ch-bw*K)));tv={x:0,y:0,w:cw,h:th};bv={x:0,y:th,w:cw,h:ch-th}}
  mgTwStep(dt);
- MG.grid.forEach(row=>row.forEach(p=>{if(p&&!MG.busy||p){const m=p&&p.m;if(m&&MG.tw.every(a=>a.o!==m)){m.userData.body.rotation.y=Math.sin(MG.t*1.6+p.r+p.c)*.25;if(p.sp)m.userData.body.rotation.z=Math.sin(MG.t*5+p.c)*.08}}}));
+ MG.grid.forEach(row=>row.forEach(p=>{if(p){const m=p.m;if(m&&MG.tw.every(a=>a.o!==m)){m.userData.body.rotation.y=Math.sin(MG.t*1.6+p.r+p.c)*.25;if(p.sp)m.userData.body.rotation.z=Math.sin(MG.t*5+p.c)*.08}}}));
  mgTopStep(dt,MG.t);
- // viewports
- const R=MG.r;R.setScissorTest(true);
- R.setViewport(0,bh,cw,th);R.setScissor(0,bh,cw,th);MG.tcm.aspect=cw/th;MG.tcm.updateProjectionMatrix();R.render(MG.tsc,MG.tcm);
- let hw=(MG.C+.15)/2,hh=hw*bh/cw;if(hh<(MG.R+.15)/2){hh=(MG.R+.15)/2;hw=hh*cw/bh}
- Object.assign(MG.bcm,{left:-hw,right:hw,top:hh,bottom:-hh});MG.bcm.updateProjectionMatrix();MG.hw=hw;MG.hh=hh;MG.th=th;
- R.setViewport(0,0,cw,bh);R.setScissor(0,0,cw,bh);R.render(MG.bsc,MG.bcm);
+ const R=MG.r;R.setScissorTest(true);const gy=v=>ch-v.y-v.h;
+ $('#mg').classList.toggle('land',land);$('#mg').style.setProperty('--bw',bv.w+'px');R.setViewport(tv.x,gy(tv),tv.w,tv.h);R.setScissor(tv.x,gy(tv),tv.w,tv.h);MG.tcm.aspect=tv.w/tv.h;MG.tcm.updateProjectionMatrix();R.render(MG.tsc,MG.tcm);
+ let hw=(MG.C+.15)/2,hh=hw*bv.h/bv.w;if(hh<(MG.R+.15)/2){hh=(MG.R+.15)/2;hw=hh*bv.w/bv.h}
+ Object.assign(MG.bcm,{left:-hw,right:hw,top:hh,bottom:-hh});MG.bcm.updateProjectionMatrix();MG.hw=hw;MG.hh=hh;MG.bv=bv;
+ R.setViewport(bv.x,gy(bv),bv.w,bv.h);R.setScissor(bv.x,gy(bv),bv.w,bv.h);R.render(MG.bsc,MG.bcm);
  MG.raf=requestAnimationFrame(mgLoop)}
-function mgCell(e){const cv=$('#mc'),b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;if(y<MG.th)return null;
- const bh=b.height-MG.th,wx=(x/b.width*2-1)*MG.hw,wy=(1-((y-MG.th)/bh)*2)*MG.hh,c=Math.round(wx+(MG.C-1)/2),r=Math.round((MG.R-1)/2-wy);return inb(r,c)&&!MG.cells[r][c].v?{r,c}:null}
+function mgCell(e){const cv=$('#mc'),b=cv.getBoundingClientRect(),v=MG.bv;if(!v)return null;const x=e.clientX-b.left-v.x,y=e.clientY-b.top-v.y;if(x<0||y<0||x>v.w||y>v.h)return null;
+ const wx=(x/v.w*2-1)*MG.hw,wy=(1-(y/v.h)*2)*MG.hh,c=Math.round(wx+(MG.C-1)/2),r=Math.round((MG.R-1)/2-wy);return inb(r,c)&&!MG.cells[r][c].v?{r,c}:null}
 (()=>{const cv=$('#mc');let dn=null;
  cv.addEventListener('pointerdown',e=>{if(!MG.on||MG.busy||MG.over)return;const c=mgCell(e);if(!c){dn=null;return}
   if(MG.sel&&Math.abs(MG.sel.r-c.r)+Math.abs(MG.sel.c-c.c)===1){const a={r:MG.sel.r,c:MG.sel.c};mgSwap(a,c);dn=null;return}
   dn={c,x:e.clientX,y:e.clientY,moved:false};cv.setPointerCapture(e.pointerId)});
- cv.addEventListener('pointermove',e=>{if(!dn||dn.moved)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y,cs=cv.clientWidth/(MG.hw*2);if(Math.hypot(dx,dy)>cs*.45){dn.moved=true;
+ cv.addEventListener('pointermove',e=>{if(!dn||dn.moved)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y,cs=MG.bv.w/(MG.hw*2);if(Math.hypot(dx,dy)>cs*.45){dn.moved=true;
   const b=Math.abs(dx)>Math.abs(dy)?{r:dn.c.r,c:dn.c.c+Math.sign(dx)}:{r:dn.c.r+Math.sign(dy),c:dn.c.c};if(inb(b.r,b.c)&&!MG.cells[b.r][b.c].v)mgSwap(dn.c,b)}});
  cv.addEventListener('pointerup',e=>{if(dn&&!dn.moved&&MG.grid[dn.c.r][dn.c.c])mgSel(dn.c);dn=null});
  $('#mgx').onclick=()=>mgExit();
