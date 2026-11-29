@@ -56,7 +56,7 @@ button{min-height:40px}.mini{min-height:32px}
 canvas#cv{aspect-ratio:auto;height:100%}
 #run .hint{display:none}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-#pick,#cred,#tut{position:fixed;inset:0;z-index:21;background:rgba(23,48,74,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#pick,#cred,#tut,#tset{position:fixed;inset:0;z-index:21;background:rgba(23,48,74,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .pbox{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:14px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:8px}
 .pbox h2{font:800 24px var(--display);margin:0}
 #pcan{height:220px;border-radius:12px;background:linear-gradient(#bfe3f5,#fff3d6);overflow:hidden;touch-action:none}#pcan canvas{display:block;width:100%;height:100%}.pt{flex:1}.pt.on{background:var(--ink);color:#fff}
@@ -67,6 +67,21 @@ canvas#cv{aspect-ratio:auto;height:100%}
 #m3js{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.35);border:3px solid rgba(23,48,74,.55);display:flex;align-items:center;justify-content:center;touch-action:none}
 #m3kn{width:56px;height:56px;border-radius:50%;background:rgba(23,48,74,.75);pointer-events:none}
 #m3j{position:absolute;right:max(28px,env(safe-area-inset-right));bottom:36px;width:96px;height:96px;border-radius:50%;background:#ff9f1c;border:4px solid var(--ink);font-size:38px;touch-action:none}
+#title{position:fixed;inset:0;z-index:12;background:#0b2f2e;overflow:hidden;user-select:none;-webkit-user-select:none}
+#tc{position:absolute;inset:0;width:100%;height:100%}
+#tshade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,22,22,.88) 0,rgba(3,22,22,.45) 36%,transparent 62%)}
+#tlogo{position:absolute;left:clamp(20px,5vw,72px);top:clamp(14px,6vh,64px);font:800 clamp(44px,10vw,92px)/.88 var(--display);color:#fff;text-shadow:0 4px 0 rgba(0,0,0,.28),0 0 34px rgba(120,255,200,.4);pointer-events:none}
+#tlogo .beta{font-size:12px;vertical-align:top;margin-left:8px}
+#twallet{position:absolute;right:14px;top:12px}
+.gl{display:inline-block;padding:7px 16px;border-radius:99px;font:800 17px var(--display);color:#fff;background:rgba(18,60,64,.55);border:1px solid rgba(150,240,230,.45);box-shadow:0 0 18px rgba(80,230,200,.25),inset 0 0 12px rgba(120,255,230,.12);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#tmenu{position:absolute;left:clamp(14px,4.5vw,64px);top:41%;transform:none;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.tm{background:none;border:0;color:#fff;font:700 clamp(18px,min(4.4vw,6vh),34px) var(--display);padding:4px 12px;border-radius:12px;text-shadow:0 2px 6px rgba(0,0,0,.5);display:flex;align-items:center;gap:12px;cursor:pointer}
+.tm:hover,.tm:focus-visible{background:rgba(255,255,255,.14);outline:none}
+.tm.pri{background:rgba(18,60,64,.6);border:1px solid rgba(150,240,230,.5);box-shadow:0 0 22px rgba(80,230,200,.35);padding:5px 20px;margin-bottom:4px}
+.tm .bd{background:#fff;color:#12303a;border-radius:50%;min-width:30px;height:30px;font-size:18px;display:grid;place-items:center;text-shadow:none}
+#tver{position:absolute;left:clamp(20px,5vw,72px);bottom:14px;color:#cfeee6;font-size:13px;opacity:.8}
+#tset .pbox{max-width:360px;gap:10px}
+@media (orientation:portrait){#tmenu{top:auto;bottom:9%;transform:none}#tshade{background:linear-gradient(0deg,rgba(3,22,22,.9) 0,rgba(3,22,22,.4) 40%,transparent 65%)}}
 #rot{display:none;position:absolute;inset:0;z-index:4;background:rgba(23,48,74,.88);color:#fff;align-items:center;justify-content:center;text-align:center;font:800 22px var(--display);padding:24px}
 @media (orientation:portrait){#rot{display:flex}}
 @media (max-height:500px){#res .box{padding:10px 14px;gap:3px}#res h2{font-size:22px}}
@@ -78,6 +93,7 @@ canvas#cv{aspect-ratio:auto;height:100%}
  <div class="top"><h1>Rescue Paws<span class="beta">BETA</span></h1>
   <div class="wallet"><span class="pill">🪙 <span id="coins"></span></span><span class="pill">💎 <span id="gems"></span></span><button class="mini" id="fs">⛶ Повний екран</button><button class="mini" id="mus"></button><button class="mini" id="story">📖 Історія</button><button class="mini" id="demoGems" title="Демо: без реальної оплати">+50 💎 демо</button></div></div>
  <section id="home" style="display:flex;flex-direction:column;gap:12px">
+  <button id="toTitle" class="mini" style="align-self:flex-start">☰ Меню</button>
   <div id="yard"></div>
   <div class="tabs" role="tablist" id="tabs">
    <button role="tab" data-tab="fridge" aria-selected="true">🧊 Холодильник</button>
@@ -100,6 +116,12 @@ canvas#cv{aspect-ratio:auto;height:100%}
 <div id="tut" hidden><div class="pbox"><h2>Як грати</h2><div id="tlist" style="display:flex;flex-direction:column;gap:8px;font-size:15px"><div>👆 <b>Тап по екрану</b> (або Пробіл) — стрибок. У повітрі ще раз тап — кульбіт-трюк: він дає комбо-монети.</div><div>🦴 <b>Збирай їжу</b> — вона додає сили. Шкала сил ⚡ вгорі: закінчиться — забіг завершиться.</div><div>🌵 Не падай у прірви й оминай перешкоди. Раз за забіг Ярослава підхопить тебе.</div><div>🏁 <b>Добіжи до кошеняти</b> (350 м). Монети 🪙 витрачай у домі на їжу, двір і нових собак.</div></div><button class="buy" id="tgo">Зрозуміло, бігти!</button></div></div>
 <div id="cred" hidden><div class="pbox"><h2>Автори фото</h2><div id="clist" class="hint" style="text-align:left"></div><button class="buy" id="cclose">Закрити</button></div></div>
 <div id="m3" hidden><canvas id="m3c"></canvas><div id="m3h"></div><button id="m3x">✕ Вийти</button><div id="m3t" hidden></div><div id="m3js"><div id="m3kn"></div></div><button id="m3j">🐾</button></div>
+<div id="title" hidden><canvas id="tc"></canvas><div id="tshade"></div>
+<div id="tlogo">Rescue<br>Paws<span class="beta">BETA</span></div>
+<div id="twallet"><span class="gl" id="tw"></span></div>
+<div id="tmenu"><button class="tm pri" data-go="play">▶ Грати</button><button class="tm" data-go="m3">3D-місія <span class="bd" id="tb3">1</span></button><button class="tm" data-go="home">Будинок і собаки <span class="bd" id="tbh">1</span></button><button class="tm" data-go="set">Налаштування</button><button class="tm" data-go="cred">Автори</button></div>
+<div id="tver">Rescue Paws · beta</div></div>
+<div id="tset" hidden><div class="pbox"><h2>Налаштування</h2><button class="buy" data-s="snd">🔊 Звук / музика</button><button class="buy" data-s="fs">⛶ Повний екран</button><button class="buy" data-s="how">❓ Як грати</button><button class="buy" data-s="story">📖 Історія</button><button data-s="close">Закрити</button></div></div>
 <div id="dlg" hidden><div class="dbox"><div class="av" id="dav"></div><div class="dtx"><b id="dnm"></b><small id="drl"></small><p id="dtxt"></p></div><button class="buy" id="dnext">Далі</button></div></div>
 <script src="three.min.js"></script>
 <script>
@@ -586,7 +608,7 @@ function m3Start(){
  }catch(err){M3.on=false;console.log(err);return}
  $('#home').hidden=true;$('#m3').hidden=false;music('run');m3last=performance.now();m3hud();m3raf=requestAnimationFrame(m3loop)}
 function m3hud(){$('#m3h').textContent=`${M3.lv.name}  🐱 ${M3.got}/${M3.kits.length}  🪙 ${M3.gc}`}
-function m3Exit(done){M3.on=false;cancelAnimationFrame(m3raf);$('#m3').hidden=true;$('#home').hidden=false;music('home');S.coins+=M3.gc;M3.gc=0;save();refresh();m3label()}
+function m3Exit(done){M3.on=false;cancelAnimationFrame(m3raf);$('#m3').hidden=true;music('home');S.coins+=M3.gc;M3.gc=0;save();refresh();m3label();showTitle()}
 function m3label(){const b=$('#m3btn');if(b)b.textContent='🌍 3D-місія: рівень '+((S.m3||0)+1)}
 function m3Step(dt){
  const m=M3,p=m.p,v=m.v;dt=Math.min(dt,.05);m.t+=dt;m.hint-=dt;
@@ -646,7 +668,64 @@ function m3loop(now){if(!M3.on)return;const dt=Math.max(0,(now-m3last)/1000);m3l
  addEventListener('keyup',e=>{delete m3keys[e.key]});
  $('#m3x').onclick=()=>m3Exit();$('#m3btn').onclick=m3Start;m3label()})();
 
+// ===== Title screen: forest clearing, dog under the tree =====
+let TS=null;
+function titleInit(){
+ const r=new THREE.WebGLRenderer({canvas:$('#tc'),antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+ const sc=new THREE.Scene();sc.background=new THREE.Color('#0b2f2e');sc.fog=new THREE.Fog(0x0e3d38,6,24);
+ sc.add(new THREE.HemisphereLight(0x9fe8d0,0x1b3a2a,.45));
+ const dl=new THREE.DirectionalLight(0xfff0c0,.5);dl.position.set(-4,8,4);sc.add(dl);
+ const pl=new THREE.PointLight(0xcff6ff,.35,7);pl.position.set(1.6,2.2,2.2);sc.add(pl);
+ const cm=new THREE.PerspectiveCamera(42,16/9,.1,60);
+ const gm=new THREE.Mesh(new THREE.PlaneGeometry(40,30),new THREE.MeshToonMaterial({color:'#2a8a52',gradientMap:GRAD}));gm.rotation.x=-Math.PI/2;gm.position.set(0,0,-4);sc.add(gm);
+ // grass blades
+ const N=1500,gr=new THREE.InstancedMesh(CONE,new THREE.MeshToonMaterial({color:0xffffff,gradientMap:GRAD}),N),M=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),pal=['#1d6b47','#2a8a52','#3fae65','#6fcf7f','#a6e58d'].map(c=>new THREE.Color(c));
+ for(let i=0;i<N;i++){const x=Math.random()*22-10,z=Math.random()*14-8,s=.5+Math.random()*.7;
+  e.set((Math.random()-.5)*.5,Math.random()*6,(Math.random()-.5)*.5);q.setFromEuler(e);
+  M.compose(new THREE.Vector3(x,.17*s,z),q,new THREE.Vector3(.07*s,.4*s,.07*s));gr.setMatrixAt(i,M);
+  const lit=Math.max(0,1-Math.hypot(x-1,z-.5)/6);gr.setColorAt(i,pal[Math.min(4,Math.floor(Math.random()*3+lit*2.2))])}
+ sc.add(gr);
+ // rocks, flowers, tree
+ [[-1.2,.28,-.6,.9,.55,.8,'#56677a'],[.6,.4,-1.3,1.1,.9,.9,'#66788c']].forEach(a=>{const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1),tm(a[6]));m.position.set(a[0],a[1],a[2]);m.scale.set(a[3],a[4],a[5]);m.rotation.set(.3,a[0],.2);sc.add(m)});
+ for(let i=0;i<22;i++){const x=Math.random()*9-3,z=Math.random()*5-3;sc.add(part(CYL,'#4aa35c',[x,.15,z],[.012,.3,.012],false),part(SPH,'#ffffff',[x,.32,z],[.06,.03,.06],false))}
+ const tr=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.5,12,14),tm('#3b4a32'));tr.position.set(4.2,5.5,-2);sc.add(tr);
+ [[-.9,0],[0,1.1],[.9,.2]].forEach(a=>{const rt=new THREE.Mesh(CONE,tm('#3b4a32'));rt.scale.set(.5,2.2,.5);rt.position.set(4.2+a[0]*1.4,.5,-2+a[1]);rt.rotation.z=a[0]*.6;sc.add(rt)});
+ // light beams
+ const bm=new THREE.MeshBasicMaterial({color:0xfff6c0,transparent:true,opacity:.11,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+ [[-2.5,-.5,3.2],[.4,-1,2.2]].forEach(a=>{const b=new THREE.Mesh(new THREE.PlaneGeometry(a[2],16),bm);b.position.set(a[0],5,a[1]);b.rotation.z=-.5;sc.add(b)});
+ // fireflies
+ const FN=70,fp=new Float32Array(FN*3);for(let i=0;i<FN;i++){fp[i*3]=Math.random()*14-6;fp[i*3+1]=.3+Math.random()*3;fp[i*3+2]=Math.random()*7-4}
+ const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));
+ const ff=new THREE.Points(fg,new THREE.PointsMaterial({color:0xf2ff8a,size:.12,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));sc.add(ff);
+ TS={r,sc,cm,ff,fp:fp.slice(),FN,dog:null,t:0};titleDog()}
+function titleDog(){if(!TS)return;if(TS.dog)TS.sc.remove(TS.dog);const d=makeDog(skin());d.scale.multiplyScalar(1.7);d.position.set(2.3,0,.5);d.rotation.y=-2.1;TS.sc.add(d);TS.dog=d}
+function showTitle(){
+ $('#home').hidden=true;$('#title').hidden=false;
+ if(!TS){try{titleInit()}catch(e){TS=null}}else titleDog();
+ $('#tw').textContent=`🪙 ${S.coins}   💎 ${S.gems}`;$('#tb3').textContent=(S.m3||0)+1;$('#tbh').textContent=S.skins.length;
+ requestAnimationFrame(titleLoop)}
+function hideTitle(){$('#title').hidden=true}
+function titleLoop(ms){if($('#title').hidden||!TS)return;
+ const t=ms/1000,c=$('#tc'),w=c.clientWidth,h=c.clientHeight;
+ if(w&&(TS.w!==w||TS.h!==h)){TS.w=w;TS.h=h;TS.r.setSize(w,h,false);TS.cm.aspect=w/h;TS.cm.updateProjectionMatrix()}
+ const port=w<h;
+ TS.cm.position.set(port?.4:Math.sin(t*.2)*.3,port?1.4:1.1,port?8.5:6.2);TS.cm.lookAt(port?1.6:1.5,port?1.2:.9,0);
+ poseDog(TS.dog,t,'sit',0);
+ const pa=TS.ff.geometry.attributes.position;for(let i=0;i<TS.FN;i++){pa.setXYZ(i,TS.fp[i*3]+Math.sin(t*.6+i)*.4,TS.fp[i*3+1]+Math.sin(t*.9+i*2)*.25,TS.fp[i*3+2]+Math.cos(t*.5+i)*.3)}pa.needsUpdate=true;
+ TS.ff.material.opacity=.6+Math.sin(t*3)*.3;
+ TS.r.render(TS.sc,TS.cm);requestAnimationFrame(titleLoop)}
+$('#tmenu').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;
+ if(g==='play'){hideTitle();$('#play').onclick()}
+ else if(g==='m3'){hideTitle();m3Start()}
+ else if(g==='home'){hideTitle();$('#home').hidden=false;refresh()}
+ else if(g==='set')$('#tset').hidden=false;
+ else if(g==='cred')$('#credBtn').onclick({preventDefault(){}})};
+$('#tset').onclick=e=>{const b=e.target.closest('[data-s]');if(!b&&e.target.id==='tset'){$('#tset').hidden=true;return}if(!b)return;const k=b.dataset.s;
+ if(k==='fs')$('#fs').click();else if(k==='snd')$('#mus').click();else if(k==='how')showTut();else if(k==='story')$('#story').click();else if(k==='close')$('#tset').hidden=true};
+$('#toTitle').onclick=showTitle;
+
 function maybePick(){if(S.picked)return;if(S.skins.length>1){S.picked=1;save()}else showPick()}
+showTitle();
 if(!S.intro)say(INTRO,()=>{S.intro=1;save();maybePick()});else maybePick();
 </script>
 
