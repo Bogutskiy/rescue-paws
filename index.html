@@ -85,7 +85,7 @@ canvas#cv{aspect-ratio:auto;height:100%}
 #mg,#hs{position:fixed;inset:0;z-index:15;background:#173246;touch-action:none;user-select:none;-webkit-user-select:none}#mc,#hcv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #mgb,#hsb{position:absolute;left:0;right:0;top:0;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;font:800 18px var(--display);color:#fff;text-shadow:0 0 4px #17304a,0 0 4px #17304a,0 0 4px #17304a;pointer-events:none}
 #mgx,#hsx{pointer-events:auto;background:var(--paper);border:2px solid var(--ink);border-radius:99px;padding:4px 12px;font-weight:700;color:var(--ink);text-shadow:none}
-#mgg{position:absolute;left:0;right:0;top:46px;display:flex;gap:8px;justify-content:center;pointer-events:none}
+#mgg{position:absolute;left:0;right:0;top:44px;display:flex;gap:8px;justify-content:center;pointer-events:none}
 .gc{background:rgba(18,50,70,.75);border:2px solid rgba(255,255,255,.6);border-radius:99px;padding:2px 12px;color:#fff;font:800 18px var(--display)}.gc.ok{background:#2fae5a}
 #mgh{position:absolute;left:50%;transform:translateX(-50%);top:92px;max-width:90%;text-align:center;background:rgba(23,48,74,.85);color:#fff;border-radius:12px;padding:8px 14px;font-weight:700;pointer-events:none}
 #mgr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(23,48,74,.55)}#mgr .box{background:var(--paper);border-radius:16px;padding:18px 22px;text-align:center;max-width:90%;display:flex;flex-direction:column;gap:6px}#mgr .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -785,7 +785,7 @@ const LVS=[
  {m:38,k:5,g:[['o'],['B']],h:'Спочатку розбий коробки на шляху, потім опусти миски.',L:['.o...o.','.BB.BB.','.......','.......','.......','.......','.......']},
  {m:42,k:5,g:[['d'],['t',0,20],['B']],h:'Фінал першого блоку: плями, коробки й кісточки!',L:['B.....B','.......','..ddd..','..ddd..','..ddd..','.......','B.....B']}];
 const MG={on:false,busy:false,tw:[],R:7,C:7,sel:null};
-const mgC={top:.4};
+const mgC={top:.24};
 function mgPos(r,c){return[(c-(MG.C-1)/2),((MG.R-1)/2-r)]}
 // --- tweens
 function mgTw(o,to,dur,k){return new Promise(res=>{MG.tw.push({o,to,dur:Math.max(.01,dur),t:0,k:k||'p',res,from:k==='s'?o.scale.x:null,x0:o.position.x,y0:o.position.y})})}
@@ -996,14 +996,14 @@ function mgLose(){sfx('lose');$('#mgr').innerHTML=`<div class="box"><h2>Ходи
 // --- loop / input
 function mgLoop(now){if(!MG.on)return;const dt=Math.min(.05,Math.max(0,(now-MG.last)/1000));MG.last=now;MG.t+=dt;
  const cv=$('#mc'),cw=cv.clientWidth,ch=cv.clientHeight;if(cw&&(MG.w!==cw||MG.h!==ch)){MG.w=cw;MG.h=ch;MG.r.setSize(cw,ch,false)}
- const th=Math.round(ch*mgC.top),bh=ch-th,dpr=MG.r.getPixelRatio();
+ const fit=cw*(MG.R+.15)/(MG.C+.15),th=Math.round(Math.max(ch*.2,Math.min(ch*.5,ch-fit))),bh=ch-th,dpr=MG.r.getPixelRatio();
  mgTwStep(dt);
  MG.grid.forEach(row=>row.forEach(p=>{if(p&&!MG.busy||p){const m=p&&p.m;if(m&&MG.tw.every(a=>a.o!==m)){m.userData.body.rotation.y=Math.sin(MG.t*1.6+p.r+p.c)*.25;if(p.sp)m.userData.body.rotation.z=Math.sin(MG.t*5+p.c)*.08}}}));
  mgTopStep(dt,MG.t);
  // viewports
  const R=MG.r;R.setScissorTest(true);
  R.setViewport(0,bh,cw,th);R.setScissor(0,bh,cw,th);MG.tcm.aspect=cw/th;MG.tcm.updateProjectionMatrix();R.render(MG.tsc,MG.tcm);
- let hw=(MG.C+.6)/2,hh=hw*bh/cw;if(hh<(MG.R+.6)/2){hh=(MG.R+.6)/2;hw=hh*cw/bh}
+ let hw=(MG.C+.15)/2,hh=hw*bh/cw;if(hh<(MG.R+.15)/2){hh=(MG.R+.15)/2;hw=hh*cw/bh}
  Object.assign(MG.bcm,{left:-hw,right:hw,top:hh,bottom:-hh});MG.bcm.updateProjectionMatrix();MG.hw=hw;MG.hh=hh;MG.th=th;
  R.setViewport(0,0,cw,bh);R.setScissor(0,0,cw,bh);R.render(MG.bsc,MG.bcm);
  MG.raf=requestAnimationFrame(mgLoop)}
