@@ -178,35 +178,41 @@ function mkPhotoDog(sk){
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide}));
  m.position.y=h/2;g.add(m);g.ph=m;g.hh=h;return g}
 function mkYar(){
- const g=new THREE.Group(),sk='#8a5a3c',un='#2f4b8a',vest='#6d8a4a';
- [-.07,.07].forEach(x=>g.add(part(CYL,un,[x,.2,0],[.05,.4,.05],1.3),part(SPH,'#222',[x,.03,.04],[.07,.04,.09],false)));
- g.add(part(CYL,vest,[0,.55,0],[.17,.4,.12],1.15),part(SPH,'#f28c28',[0,.76,.02],[.13,.04,.1],false));
- const head=new THREE.Group();head.position.y=.98;
- head.add(part(SPH,sk,[0,0,0],[.27,.28,.25]),part(SPH,'#2b1a12',[0,.05,-.05],[.3,.3,.27],false),part(SPH,sk,[0,-.02,.04],[.25,.26,.22],false));
- const hb=part(new THREE.TorusGeometry(1,.16,8,24),'#2a3f9e',[0,.12,0],[.27,.27,.27],false);hb.rotation.x=Math.PI/2;head.add(hb);
- head.add(part(BOX,'#cfd8e0',[0,.12,.27],[.1,.07,.02],1.2));
- [-1,1].forEach(z=>{head.add(part(SPH,'#fff',[z*.095,-.01,.2],[.065,.08,.04],false),part(SPH,'#2a1a12',[z*.095,-.01,.235],[.04,.055,.02],false),part(SPH,'#fff',[z*.105,.01,.255],[.012,.015,.01],false));head.add(part(SPH,'#ff9bb0',[z*.15,-.09,.2],[.04,.025,.01],false))});
- head.add(part(SPH,'#7a2a2a',[0,-.12,.23],[.05,.02,.02],false));
- const tl=part(CONE,'#2b1a12',[0,-.05,-.3],[.09,.4,.09],1.2);tl.rotation.x=2.6;head.add(tl);
- g.add(head);g.head=head;
- g.arms=[-1,1].map(z=>{const a=new THREE.Group();a.position.set(z*.2,.72,0);a.add(part(CYL,vest,[0,-.12,0],[.04,.28,.04],1.3),part(SPH,sk,[0,-.27,0],[.045,.045,.045],false));g.add(a);return a});
+ const g=new THREE.Group(),sk='#8a5a3c',H1='#1d1a22',jk='#23242c';
+ [-.065,.065].forEach(x=>g.add(part(CYL,'#2a2a35',[x,.17,0],[.04,.34,.04],1.3),part(CYL,sk,[x,.45,0],[.045,.18,.045],1.3),part(SPH,'#b5733c',[x,.03,.05],[.06,.035,.095],false)));
+ g.add(part(new THREE.CylinderGeometry(.13,.25,.2,18),'#44485e',[0,.62,0],[1,1,1],1.06));
+ g.add(part(CYL,jk,[0,.85,0],[.15,.26,.105],1.1),part(BOX,'#f4f4f6',[0,.85,.1],[.07,.25,.01],false),part(BOX,'#0b0910',[0,.84,.108],[.02,.15,.006],false),part(BOX,'#0b0910',[0,.97,.1],[.09,.02,.012],false));
+ const head=new THREE.Group();head.position.y=1.2;
+ head.add(part(SPH,sk,[0,0,0],[.2,.22,.19]),part(SPH,sk,[0,-.09,.03],[.15,.13,.14],false));
+ const hair=new THREE.Group();hair.position.set(0,.1,-.12);
+ [[-.17,.62,-.16],[-.08,.78,-.07],[.01,.85,0],[.1,.78,.07],[.18,.62,.16]].forEach(a=>{const c=part(CONE,H1,[a[0]+a[2]*.5,-a[1]/2,-.02],[.075,a[1],.06],1.15);c.rotation.z=Math.PI+a[2];hair.add(c)});
+ head.add(hair,part(SPH,H1,[0,.07,-.04],[.215,.215,.2],false));
+ [-1,1].forEach(z=>{const l=part(CONE,H1,[z*.19,-.12,.04],[.05,.5,.06],1.15);l.rotation.z=Math.PI;head.add(l);
+  head.add(part(SPH,'#fff',[z*.075,-.02,.165],[.058,.072,.03],false),part(SPH,'#5b3a86',[z*.075,-.025,.185],[.044,.06,.02],false),part(SPH,'#170d26',[z*.075,-.03,.2],[.024,.034,.01],false),part(SPH,'#fff',[z*.065,.0,.215],[.015,.02,.008],false),part(SPH,'#0b0910',[z*.075,.05,.18],[.07,.014,.03],false),part(SPH,'#e0707f',[z*.125,-.09,.17],[.045,.025,.01],false))});
+ [-.09,0,.09].forEach((x,i)=>{const b=part(CONE,H1,[x,.1,.15],[.07,.15,.04],1.15);b.rotation.z=Math.PI+(i-1)*.25;head.add(b)});
+ head.add(part(SPH,'#7a2a2a',[0,-.12,.19],[.035,.012,.01],false));
+ const hb=part(new THREE.TorusGeometry(1,.14,8,24),'#2a3f9e',[0,.14,0],[.205,.205,.2],false);hb.rotation.x=Math.PI/2;head.add(hb);
+ head.add(part(BOX,'#cfd8e0',[0,.14,.2],[.09,.06,.02],1.2));
+ const ah=part(CONE,H1,[.02,.29,0],[.025,.14,.025],1.2);ah.rotation.z=-.5;head.add(ah);
+ g.add(head);g.head=head;g.hair=hair;
+ g.arms=[-1,1].map(z=>{const a=new THREE.Group();a.position.set(z*.18,.95,0);a.add(part(CYL,jk,[0,-.14,0],[.04,.3,.04],1.3),part(SPH,sk,[0,-.3,0],[.045,.045,.045],false));g.add(a);return a});
  return g}
 function mkHeart(){return new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:0xff6b95}))}
 function startFinale(){
  const g=G,top=(H-g.finY)*.01,bx=g.kitten*.01+.15,k=g.km&&g.km.getObjectByName('kitten');
- const y=mkYar();y.position.set(bx,top,0);y.rotation.y=.15;y.scale.setScalar(1.3);world.add(y);
- if(k){k.position.set(bx+.05,top+.5,.3);k.rotation.y=-Math.PI/2+.2;k.scale.setScalar(1.25)}
+ const y=mkYar();y.position.set(bx,top,0);y.rotation.y=.15;y.scale.setScalar(1.1);world.add(y);
+ if(k){k.position.set(bx+.05,top+.52,.27);k.rotation.y=-Math.PI/2+.2;k.scale.setScalar(1.25)}
  g.mesh.position.set(bx+.85,top,.2);g.mesh.rotation.y=-.9;
  g.aura.visible=false;g.shMesh.visible=false;
  g.fin={t:0,y,k,bx,top,c0:cam.position.clone(),l0:new THREE.Vector3(g.dog.x*.01+2.2,g.camY,0),hs:0}}
 function finaleStep(dt){
  const g=G,f=g.fin;f.t+=dt;const e=Math.min(1,f.t/1.6),se=e*e*(3-2*e),t=f.t;
- const c1=new THREE.Vector3(f.bx+.4,f.top+1.1,3.8),l1=new THREE.Vector3(f.bx+.4,f.top+.7,0);
+ const c1=new THREE.Vector3(f.bx+.4,f.top+1.2,4.3),l1=new THREE.Vector3(f.bx+.4,f.top+.8,0);
  cam.position.lerpVectors(f.c0,c1,se);cam.position.x+=Math.sin(t*.8)*.12;
  cam.lookAt(f.l0.clone().lerp(l1,se));
  f.y.arms.forEach((a,i)=>{a.rotation.x=-1.25-Math.sin(t*3)*.04;a.rotation.z=(i?-1:1)*.55});
- f.y.head.rotation.z=Math.sin(t*2)*.08;f.y.position.y=f.top+Math.abs(Math.sin(t*5))*.015;
- if(f.k){f.k.position.y=f.top+.5+Math.sin(t*6)*.01}
+ f.y.head.rotation.z=Math.sin(t*2)*.08;f.y.hair.rotation.x=Math.sin(t*2.2)*.06;f.y.position.y=f.top+Math.abs(Math.sin(t*5))*.015;
+ if(f.k){f.k.position.y=f.top+.52+Math.sin(t*6)*.01}
  poseDog(g.mesh,t,'idle',0);g.mesh.position.y=f.top+Math.abs(Math.sin(t*6))*.12;
  f.hs-=dt;if(f.hs<=0&&t>1){f.hs=.22;const m=mkHeart();m.scale.setScalar(.05+Math.random()*.04);m.position.set(f.bx+Math.random()*.9-.1,f.top+1.1+Math.random()*.2,.3);world.add(m);g.fx.push({m,vx:Math.random()*.4-.2,vy:.5+Math.random()*.4,l:1.6})}
  if(t>5.5&&!f.shown){f.shown=1;f.show()}}
@@ -293,7 +299,7 @@ const INTRO=[['mar','Увага, пости! Після бурі в Затишн
  ['yar','Командир «Лапи-1» Ярослава Богуцька. Правило одне: ми не кидаємо нікого. Зараз оберіть напарника: велику, середню чи малу собаку. Далі ви працюватимете як команда.'],
  ['tar','Я Тарас Громов, навчатиму вас. Тримай шкалу сил: збирай їжу на бігу, а перед виходом бери бусти з холодильника. У повітрі стрибни ще раз, і вийде трюк. Вперед, на перше кошеня!']];
 const WINQ=[['yar','Перше кошеня врятоване. Так починається наша служба. Гарна робота.'],['mer','Місто бачить вашу роботу. У центрі знову світло. Продовжуйте.'],['tar','Ти вже майже професіонал. Прикрась двір: собаці теж потрібен відпочинок.'],['yar','Забудовник Кошель скуповує двори під парковку. Затишні двори це наша відповідь. Прикрашайте.']];
-const YAR_AV='<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="56" rx="35" ry="40" fill="#8a5a3c"/><path d="M8 100Q12 74 50 74Q88 74 92 100Z" fill="#5fc4b0"/><path d="M38 74L50 100L62 74Z" fill="#1b1b22"/><ellipse cx="50" cy="52" rx="24" ry="27" fill="#f6d5bd"/><path d="M25 48Q28 20 50 20Q72 20 75 48Q62 33 50 36Q38 33 25 48Z" fill="#8a5a3c"/><path d="M25 40Q50 30 75 40L75 46Q50 37 25 46Z" fill="#2a3f9e"/><rect x="42" y="34" width="16" height="9" rx="2" fill="#cfd8e0" stroke="#555" stroke-width=".8"/><circle cx="50" cy="38.5" r="2" fill="#444"/><ellipse cx="40" cy="55" rx="5" ry="6.5" fill="#3b2417"/><ellipse cx="60" cy="55" rx="5" ry="6.5" fill="#3b2417"/><circle cx="42" cy="52.5" r="2" fill="#fff"/><circle cx="62" cy="52.5" r="2" fill="#fff"/><circle cx="38.5" cy="58" r="1" fill="#fff"/><circle cx="58.5" cy="58" r="1" fill="#fff"/><circle cx="35" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><circle cx="65" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><path d="M44 66Q50 71 56 66" stroke="#b5604f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="59" r="1.8" fill="#e0a800"/><circle cx="74" cy="59" r="1.8" fill="#e0a800"/></svg>';
+const YAR_AV='<svg viewBox="0 0 100 100" width="100%" height="100%"><path d="M16 100C4 70 6 30 28 15C42 5 62 5 74 15C94 30 96 70 84 100Z" fill="#1d1a22"/><path d="M6 100Q12 79 50 76Q88 79 94 100Z" fill="#23242c"/><path d="M37 77L50 97L63 77Z" fill="#f4f4f6"/><path d="M30 78L40 92L36 100L22 100Z" fill="#2d2e38"/><path d="M70 78L60 92L64 100L78 100Z" fill="#2d2e38"/><path d="M48.5 84L51.5 84L53 99L50 100L47 99Z" fill="#0b0910"/><rect x="43" y="62" width="14" height="17" fill="#7a4c30"/><ellipse cx="50" cy="48" rx="24" ry="27" fill="#8a5a3c"/><ellipse cx="33" cy="63" rx="5.5" ry="3" fill="#e0707f" opacity=".4"/><ellipse cx="67" cy="63" rx="5.5" ry="3" fill="#e0707f" opacity=".4"/><ellipse cx="38" cy="52" rx="7.5" ry="9" fill="#fff"/><ellipse cx="38" cy="53" rx="5.6" ry="7.6" fill="#5b3a86"/><ellipse cx="38" cy="54.5" rx="3.2" ry="4.8" fill="#170d26"/><circle cx="40.2" cy="49.5" r="2.3" fill="#fff"/><circle cx="36" cy="57.5" r="1.1" fill="#fff"/><path d="M29.5 50 Q38 41 46.5 49" stroke="#0b0910" stroke-width="2.8" fill="none" stroke-linecap="round"/><ellipse cx="62" cy="52" rx="7.5" ry="9" fill="#fff"/><ellipse cx="62" cy="53" rx="5.6" ry="7.6" fill="#5b3a86"/><ellipse cx="62" cy="54.5" rx="3.2" ry="4.8" fill="#170d26"/><circle cx="64.2" cy="49.5" r="2.3" fill="#fff"/><circle cx="60" cy="57.5" r="1.1" fill="#fff"/><path d="M53.5 50 Q62 41 70.5 49" stroke="#0b0910" stroke-width="2.8" fill="none" stroke-linecap="round"/><path d="M49 61L48.2 64" stroke="#6a3c22" stroke-width="1.2" stroke-linecap="round"/><path d="M45 69Q50 73 55 69" stroke="#6a2a2a" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M24 46C22 20 40 11 50 11C60 11 78 20 76 46C70 34 62 27 55 26C53 35 47 37 44 27C36 30 28 36 24 46Z" fill="#1d1a22"/><path d="M38 18Q44 24 43 30M58 17Q55 24 56 29M30 28Q35 30 36 36" stroke="#4b4663" stroke-width="1.3" fill="none"/><path d="M24 44Q19 68 26 90Q31 68 33 46Z" fill="#1d1a22"/><path d="M76 44Q81 68 74 90Q69 68 67 46Z" fill="#1d1a22"/><path d="M24 38Q50 27 76 38L76 43Q50 34 24 43Z" fill="#2a3f9e"/><rect x="42" y="30" width="16" height="9" rx="2" fill="#cfd8e0" stroke="#555" stroke-width=".8"/><circle cx="50" cy="34.5" r="2" fill="#444"/><path d="M50 11Q55 2 62 5" stroke="#1d1a22" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>';
 let dq=[],dcb=null;
 function say(list,cb){dq=list.slice();dcb=cb;nextLine()}
 function nextLine(){const l=dq.shift();if(!l){$('#dlg').hidden=true;if(dcb)dcb();return}const c=CH[l[0]];$('#dav').style.background=l[0]==='yar'?'#bfe6ff':c.c;if(l[0]==='yar')$('#dav').innerHTML=YAR_AV;else $('#dav').textContent=c.n[0];$('#dnm').textContent=c.n;$('#drl').textContent=c.r;$('#dtxt').textContent=l[1];$('#dlg').hidden=false}
