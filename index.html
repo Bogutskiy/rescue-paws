@@ -56,9 +56,10 @@ button{min-height:40px}.mini{min-height:32px}
 canvas#cv{aspect-ratio:auto;height:100%}
 #run .hint{display:none}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-#pick,#cred{position:fixed;inset:0;z-index:21;background:rgba(23,48,74,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+#pick,#cred,#tut{position:fixed;inset:0;z-index:21;background:rgba(23,48,74,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .pbox{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:14px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:8px}
 .pbox h2{font:800 24px var(--display);margin:0}
+#pcan{height:220px;border-radius:12px;background:linear-gradient(#bfe3f5,#fff3d6);overflow:hidden;touch-action:none}#pcan canvas{display:block;width:100%;height:100%}.pt{flex:1}.pt.on{background:var(--ink);color:#fff}
 #rot{display:none;position:absolute;inset:0;z-index:4;background:rgba(23,48,74,.88);color:#fff;align-items:center;justify-content:center;text-align:center;font:800 22px var(--display);padding:24px}
 @media (orientation:portrait){#rot{display:flex}}
 @media (max-height:500px){#res .box{padding:10px 14px;gap:3px}#res h2{font-size:22px}}
@@ -77,7 +78,7 @@ canvas#cv{aspect-ratio:auto;height:100%}
    <button role="tab" data-tab="decor" aria-selected="false">🏡 Декор</button></div>
   <div id="panel"></div>
   <button id="play">▶ Рятувати кошеня</button>
-  <div class="hint"><a href="#" id="credBtn" style="color:inherit">Автори фото собак</a></div>
+  <div class="hint"><a href="#" id="tutBtn" style="color:inherit">Як грати</a> · <a href="#" id="credBtn" style="color:inherit">Автори фото собак</a></div>
   <div class="hint">Дві дії: тап / Пробіл / ↑ — стрибок, ще раз у повітрі — трюк. Їжа дає сили, монети йдуть на двір.</div>
  </section>
  <section id="run" hidden>
@@ -87,7 +88,8 @@ canvas#cv{aspect-ratio:auto;height:100%}
  </section>
 </div>
 
-<div id="pick" hidden><div class="pbox"><h2>Обери напарника</h2><div class="hint" style="text-align:left">Одна безкоштовна собака на старт. Інші можна купити пізніше.</div><div id="pcards" style="display:flex;flex-direction:column;gap:8px"></div></div></div>
+<div id="pick" hidden><div class="pbox"><h2>Обери напарника</h2><div id="pcan"></div><div id="ptabs" style="display:flex;gap:6px"></div><div id="pinfo" class="hint" style="text-align:left"></div><button class="buy" id="pgo">Обрати</button></div></div>
+<div id="tut" hidden><div class="pbox"><h2>Як грати</h2><div id="tlist" style="display:flex;flex-direction:column;gap:8px;font-size:15px"><div>👆 <b>Тап по екрану</b> (або Пробіл) — стрибок. У повітрі ще раз тап — кульбіт-трюк: він дає комбо-монети.</div><div>🦴 <b>Збирай їжу</b> — вона додає сили. Шкала сил ⚡ вгорі: закінчиться — забіг завершиться.</div><div>🌵 Не падай у прірви й оминай перешкоди. Раз за забіг Ярослава підхопить тебе.</div><div>🏁 <b>Добіжи до кошеняти</b> (350 м). Монети 🪙 витрачай у домі на їжу, двір і нових собак.</div></div><button class="buy" id="tgo">Зрозуміло, бігти!</button></div></div>
 <div id="cred" hidden><div class="pbox"><h2>Автори фото</h2><div id="clist" class="hint" style="text-align:left"></div><button class="buy" id="cclose">Закрити</button></div></div>
 <div id="dlg" hidden><div class="dbox"><div class="av" id="dav"></div><div class="dtx"><b id="dnm"></b><small id="drl"></small><p id="dtxt"></p></div><button class="buy" id="dnext">Далі</button></div></div>
 <script src="three.min.js"></script>
@@ -121,7 +123,7 @@ const DECOR=[
  {id:'fir',e:'🎄',n:'Ялинка',c:3,cost:150,x:4,y:32,s:56},
  {id:'fountain',e:'⛲',n:'Фонтан',c:4,cost:300,x:38,y:34,s:46},
  {id:'tree',e:'🌳',n:'Дерево',c:4,cost:250,x:92,y:28,s:68}];
-const GOAL_M=500, W=960, H=540;
+const GOAL_M=350, W=960, H=540;
 let S;
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j)return j}catch(e){}return{coins:150,gems:0,skin:'gsd',skins:['gsd'],decor:[],inv:{},best:0}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -371,11 +373,11 @@ function startRun(){
  scene.remove(world);world=new THREE.Group();scene.add(world);
  G={sk,camY:2,t:0,dog:{x:0,y:380,vy:0,ground:true,jumps:0,rot:0,trick:false},
   plats:[{x:-300,w:900,y:380}],items:[],obs:[],pop:[],genX:700,done:false,
-  energy:70+((use.bone||all)?30:0),coins:0,combo:0,inv:0,jumpQ:false,
+  energy:100,coins:0,combo:0,inv:0,jumpQ:false,
   shield:!!(use.yogurt||all||sk.st.shield),
   magnet:Math.max((use.steak||all)?150:0,sk.st.magnet||0),
   maxJ:(use.sausage||all)?3:2,
-  drain:6*(sk.st.drain||1)*((use.soup||all)?.7:1),
+  drain:2.4*(sk.st.drain||1)*((use.soup||all)?.7:1),
   jumpV:760*(sk.st.jump||1),boosts:Object.keys(use).map(k=>FOOD.find(f=>f.id===k).e).join(' '),
   goalX:GOAL_M*40,over:false};
  G.mesh=makeDog(sk);world.add(G.mesh);
@@ -388,16 +390,16 @@ function startRun(){
 function gen(){
  const g=G,p=g.plats[g.plats.length-1];
  while(!g.done&&g.genX<g.dog.x+W+300){
-  const gap=R(90,190),fin=g.genX+gap>g.goalX-250;
-  const y=fin?380:Math.max(250,Math.min(450,p0().y+R(-90,90)));
+  const gap=R(70,140),fin=g.genX+gap>g.goalX-250;
+  const y=fin?380:Math.max(250,Math.min(450,p0().y+R(-60,60)));
   const w=fin?1000:R(260,480),x=g.genX+gap;
   g.plats.push({x,w,y});
   const py=p0(1).y;
   for(let i=1;i<=3;i++)g.items.push({x:x-gap+gap*i/4,y:Math.min(py,y)-100-Math.sin(i/4*Math.PI)*30,t:'c'});
   if(!fin){
-   if(Math.random()<.55)g.items.push({x:x+w*.3,y:y-70,t:'f'});
+   if(Math.random()<.8)g.items.push({x:x+w*.3,y:y-70,t:'f'});
    for(let i=0;i<4;i++)if(Math.random()<.6)g.items.push({x:x+w*.5+i*30,y:y-45,t:'c'});
-   if(w>320&&Math.random()<.35)g.obs.push({x:x+w*.7,y});
+   if(w>320&&Math.random()<.18)g.obs.push({x:x+w*.7,y});
   }else{g.done=true;g.goalX=x+150;g.kitten=x+450;g.finY=y}
   g.genX=x+w;
  }
@@ -406,11 +408,12 @@ function gen(){
 function pop(x,y,s,col){G.pop.push({x,y,s,t:0,col:col||'#fff'})}
 function update(dt){
  const g=G,d=g.dog;g.t+=dt;
+ d.coy=d.ground?.14:Math.max(0,(d.coy||0)-dt);
  const f=g.energy<25?.6+.4*g.energy/25:1;
  const sp=(300+Math.min(d.x/40,500)*.35)*f;
  d.x+=sp*dt;g.energy-=g.drain*dt;g.inv=Math.max(0,g.inv-dt);
  if(g.jumpQ){g.jumpQ=false;
-  if(d.ground){d.vy=-g.jumpV;d.ground=false;d.jumps=1;d.trick=false;sfx('jump')}
+  if(d.ground||d.coy>0){d.coy=0;d.vy=-g.jumpV;d.ground=false;d.jumps=1;d.trick=false;sfx('jump')}
   else if(d.jumps<g.maxJ&&g.energy>0){d.vy=-g.jumpV*.9;d.jumps++;d.trick=true;d.rot=0;g.energy-=3;sfx('trick');pop(d.x,d.y-90,'Трюк!','#ffd23f')}}
  const wg=d.ground,py=d.y;d.vy+=2200*dt;d.y+=d.vy*dt;d.ground=false;
  for(const p of g.plats)if(d.x>p.x-6&&d.x<p.x+p.w+6&&d.vy>=0&&py<=p.y+1&&d.y>=p.y){
@@ -422,15 +425,15 @@ function update(dt){
  for(const it of g.items){if(it.got)continue;
   if(it.t==='c'&&g.magnet){const dx=d.x-it.x,dy=cy-it.y,dd=Math.hypot(dx,dy);if(dd<g.magnet){it.x+=dx/dd*600*dt;it.y+=dy/dd*600*dt}}
   if(Math.hypot(it.x-d.x,it.y-cy)<34){it.got=true;if(it.m)world.remove(it.m);
-   if(it.t==='c'){g.coins++;sfx('coin')}else{sfx('food');g.energy=Math.min(100,g.energy+22);pop(d.x,d.y-80,'+22 сил','#9dffb0')}}}
+   if(it.t==='c'){g.coins++;sfx('coin')}else{sfx('food');g.energy=Math.min(100,g.energy+32);pop(d.x,d.y-80,'+32 сили','#9dffb0')}}}
  for(const o of g.obs)if(!o.hit&&Math.abs(o.x-d.x)<22&&d.y>o.y-26&&g.inv<=0){
   o.hit=true;if(o.m){o.m.rotation.z=1.4;o.m.position.y-=.05}g.inv=1;g.combo=0;
-  if(g.shield){g.shield=false;sfx('shield');pop(d.x,d.y-80,'Щит!','#8fd3ff')}else{sfx('hit');g.energy-=20;pop(d.x,d.y-80,'−20 сил','#ff8f8f')}}
+  if(g.shield){g.shield=false;sfx('shield');pop(d.x,d.y-80,'Щит!','#8fd3ff')}else{sfx('hit');g.energy-=10;pop(d.x,d.y-80,'−10 сил','#ff8f8f')}}
  g.pop.forEach(p=>p.t+=dt);g.pop=g.pop.filter(p=>p.t<1);
  gen();
  const cut=d.x-400,drop=(a,k)=>a.filter(o=>{if(k(o))return true;if(o.m)world.remove(o.m);return false});
  g.items=drop(g.items,i=>i.x>cut&&!i.got);g.obs=drop(g.obs,o=>o.x>cut);g.plats=drop(g.plats,p=>p.x+p.w>cut);
- if(d.y>H+120)end(false,'Провалився між платформами','fall');
+ if(d.y>H+120){const np=g.plats.find(p=>p.x>d.x);if(!g.rescued&&np){g.rescued=1;d.x=np.x+40;d.y=np.y;d.vy=0;g.energy=Math.max(g.energy-8,5);g.inv=1.2;pop(d.x,d.y-90,'Ярослава підхопила!','#8fd3ff');sfx('shield')}else end(false,'Провалився між платформами','fall')}
  else if(g.energy<=0)end(false,'Сили закінчились','energy');
  else if(d.x>=g.goalX)end(true,'Кошеня врятовано!');
 }
@@ -495,11 +498,44 @@ function render(dt){
 function jump(){if(G&&!G.over)G.jumpQ=true}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();jump()});
 addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)){if(G)e.preventDefault();if(!e.repeat)jump()}});
-$('#play').onclick=()=>{goFull();startRun()};
+$('#play').onclick=()=>{goFull();if(S.tut)startRun();else showTut(()=>{S.tut=1;save();startRun()})};
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
 refresh();requestAnimationFrame(homeLoop);music('home');
-function showPick(){$('#pcards').innerHTML=['gsd','collie','corgi'].map(id=>{const k=SKINS.find(x=>x.id===id);return `<div class="card"><div class="sw" style="${swStyle(k)}"></div><div class="tx"><b>${k.sz}: ${k.n}</b><small>${k.desc}</small><br><small>Перк: ${k.perk}</small></div><button class="buy" data-pick="${id}">Обрати</button></div>`}).join('');$('#pick').hidden=false}
-$('#pcards').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;const id=b.dataset.pick;S.skins=[id];S.skin=id;S.picked=1;$('#pick').hidden=true;refresh()};
+let PK=null;
+function showPick(){
+ const ids=['gsd','collie','corgi'],ks=ids.map(id=>SKINS.find(x=>x.id===id));
+ $('#pick').hidden=false;
+ const box=$('#pcan');
+ if(!PK){try{
+  const r=new THREE.WebGLRenderer({alpha:true,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));box.appendChild(r.domElement);
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xffffff,0xc8b88a,.55));const l=new THREE.DirectionalLight(0xffffff,.45);l.position.set(2,5,4);sc.add(l);
+  const cm=new THREE.PerspectiveCamera(34,2,.1,30);cm.position.set(0,1.0,4.5);cm.lookAt(0,.62,0);
+  const ped=[],dogs=[];
+  ks.forEach((k,i)=>{const x=(i-1)*1.8,g=new THREE.Group();g.position.x=x;
+   const base=part(CYL,'#d8cfc0',[0,.17,0],[.62,.34,.62],1.05),top=part(CYL,'#f2c14e',[0,.36,0],[.66,.04,.66],false);g.add(base,top);g.userData={i,top};
+   const d=makeDog(k);d.position.y=.38;d.rotation.y=-1.1;g.add(d);dogs.push(d);ped.push(g);sc.add(g)});
+  const fl=part(CYL,'#a8c98a',[0,-.05,0],[4.6,.1,2],false);sc.add(fl);
+  PK={r,sc,cm,ped,dogs,sel:0,t:0,ks};
+  const ray=new THREE.Raycaster(),v=new THREE.Vector2();
+  r.domElement.addEventListener('pointerdown',e=>{const b=r.domElement.getBoundingClientRect();v.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(v,cm);
+   const h=ray.intersectObjects(ped,true)[0];if(!h)return;let o=h.object;while(o&&!(o.userData&&o.userData.top))o=o.parent;if(o)pickSel(o.userData.i)});
+ }catch(e){PK=null;S.skins=['gsd'];S.skin='gsd';S.picked=1;$('#pick').hidden=true;return}}
+ $('#ptabs').innerHTML=ks.map((k,i)=>`<button class="pt" data-i="${i}">${k.sz}</button>`).join('');
+ pickSel(0);pickLoop();
+}
+function pickSel(i){if(!PK)return;PK.sel=i;const k=PK.ks[i];
+ document.querySelectorAll('.pt').forEach((b,j)=>b.classList.toggle('on',j===i));
+ $('#pinfo').innerHTML=`<div style="display:flex;gap:10px;align-items:center"><div class="sw" style="${swStyle(k)};width:56px;height:56px;border-radius:50%;border:2px solid var(--ink);flex:none"></div><div><b>${k.sz}: ${k.n}</b><br>${k.desc}<br><small>Перк: ${k.perk}</small></div></div>`;
+ PK.ped.forEach((g,j)=>g.userData.top.material=tm(j===i?'#ff9f1c':'#f2c14e'))}
+function pickLoop(ms){if(!PK||$('#pick').hidden)return;
+ const t=(ms||0)/1000,b=$('#pcan'),w=b.clientWidth,h=b.clientHeight;
+ if(w&&(PK.w!==w||PK.h!==h)){PK.w=w;PK.h=h;PK.r.setSize(w,h,false);PK.cm.aspect=w/h;PK.cm.updateProjectionMatrix()}
+ PK.dogs.forEach((d,i)=>{poseDog(d,t+i,'idle',0);const on=i===PK.sel;d.rotation.y=-1.1+Math.sin(t*1.2+i)*.25+(on?Math.sin(t*2)*.3:0);d.position.y=.38+(on?Math.abs(Math.sin(t*5))*.18:0)});
+ PK.r.render(PK.sc,PK.cm);requestAnimationFrame(pickLoop)}
+$('#ptabs').onclick=e=>{const b=e.target.closest('[data-i]');if(b)pickSel(+b.dataset.i)};
+$('#pgo').onclick=()=>{if(!PK)return;const id=PK.ks[PK.sel].id;S.skins=[id];S.skin=id;S.picked=1;save();$("#pick").hidden=true;if(mini)setMiniDog();refresh()};
+function showTut(cb){$('#tut').hidden=false;$('#tgo').onclick=()=>{$('#tut').hidden=true;if(cb)cb()}}
+$('#tutBtn').onclick=e=>{e.preventDefault();showTut()};
 $('#credBtn').onclick=e=>{e.preventDefault();$('#clist').innerHTML=CRED.map(c=>`${c[1]}: ${c[2]||'невідомий автор'}, ${c[3]}, <a href="${c[4]}" target="_blank" rel="noopener">джерело</a>`).join('<br>')+'<br>Фото чихуахуа: надано автором гри.';$('#cred').hidden=false};
 $('#cclose').onclick=()=>{$('#cred').hidden=true};
 function maybePick(){if(S.picked)return;if(S.skins.length>1){S.picked=1;save()}else showPick()}
