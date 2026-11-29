@@ -1019,84 +1019,123 @@ function mgCell(e){const cv=$('#mc'),b=cv.getBoundingClientRect(),x=e.clientX-b.
  $('#mgx').onclick=()=>mgExit();
  $('#mgmap').onclick=e=>{const b=e.target.closest('[data-l]');if(b&&!b.disabled)mgStart(+b.dataset.l)};$('#mgmb').onclick=()=>{$('#mgm').hidden=true;showTitle()}})();
 
-// ===== 3D house: build and decorate with coins, keep it clean =====
-const HS={on:false,yaw:.55,pitch:.6,dist:14};
-const DIRT_MS=8*60*1000,DIRT_MAX=10;
+// ===== 3D house: 2 floors, elevator, separate rooms, balconies, front/back yard; keep it clean =====
+const HS={on:false,yaw:.5,pitch:.55,dist:23};
+const DIRT_MS=8*60*1000,DIRT_MAX=10,F1=3.2;
 function dirtTick(){const n=Date.now();S.dirt=S.dirt||0;if(!S.dirtT)S.dirtT=n;const k=Math.floor((n-S.dirtT)/DIRT_MS);if(k>0){S.dirt=Math.min(DIRT_MAX,S.dirt+k);S.dirtT+=k*DIRT_MS}if(S.dirt>=DIRT_MAX)S.dirtT=n;return S.dirt}
-const DSPOT=[[-1.5,.22,0],[0,.22,1.2],[1.8,.22,-.3],[-2.2,.22,1.6],[.6,.22,-1.4],[2.2,.22,1.5],[-.5,.02,3.4],[2.5,.02,3.8],[-3.2,.02,2.6],[1,.02,5.6]];
+const DSPOT=[[-4,.2,.5],[0,.2,1.2],[3,.2,-.5],[-3,F1+.2,1.2],[0,F1+.2,-.8],[3,F1+.2,1],[-3,.03,5],[3,.03,6],[-4,.03,-6],[2,.03,-6.5]];
 const hb=(g,c,x,y,z,w,h,d,r)=>{const m=part(BOX,c,[x,y,z],[w,h,d],false);if(r)m.rotation.set(r[0],r[1],r[2]);g.add(m);return m};
 const hs_=(g,c,x,y,z,a,b,d)=>g.add(part(SPH,c,[x,y,z],[a,b||a,d||a],false));
 const hc_=(g,c,x,y,z,rx,h,rz)=>g.add(part(CYL,c,[x,y,z],[rx,h,rz||rx],false));
-function hsFence(g,pts){pts.forEach(p=>{hb(g,'#e8cf9a',p[0],.45,p[1],.14,.9,.14);});for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);[.3,.65].forEach(y=>hb(g,'#c9a266',mx,y,mz,l,.09,.05,[0,ry,0]))}}
+function hsLine(x0,z0,x1,z1,st){const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/(st||1.2))),a=[];for(let i=0;i<=n;i++)a.push([x0+(x1-x0)*i/n,z0+(z1-z0)*i/n]);return a}
+function hsFence(g,pts,y0){y0=y0||0;pts.forEach(p=>hb(g,'#e8cf9a',p[0],y0+.45,p[1],.14,.9,.14));for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);[.3,.65].forEach(y=>hb(g,'#c9a266',(a[0]+b[0])/2,y0+y,(a[1]+b[1])/2,l,.09,.05,[0,ry,0]))}}
+// partition wall across the depth with a doorway near the front (z>0)
+function hsPart(g,x,y0,c){const h=2.8;hb(g,c||'#efe3cf',x,y0+h/2,-1.6,.15,h,2.8);hb(g,c||'#efe3cf',x,y0+h/2,2.65,.15,h,.7);hb(g,c||'#efe3cf',x,y0+2.55,1.3,.15,.5,1.7)}
+function hsWin(g,x,y){hb(g,'#ffffff',x,y,-2.88,1.4,1.1,.08);hb(g,'#9fd4f2',x,y,-2.82,1.15,.85,.06)}
+function hsBed(g,x,y,z,c,w){hb(g,'#8b5a2b',x,y+.2,z,w,.3,1.5);hb(g,c,x,y+.45,z,w-.1,.22,1.4);hb(g,'#ffffff',x,y+.62,z-.5,w*.6,.12,.35)}
+function hsWard(g,x,y,z,c){hb(g,c,x,y+1,z,1.5,2,.6);hb(g,'#00000022',x,y+1,z+.31,.03,1.9,.02);hb(g,'#e8cf9a',x-.12,y+1,z+.33,.06,.3,.04);hb(g,'#e8cf9a',x+.12,y+1,z+.33,.06,.3,.04)}
 const HSLOTS=[
- {id:'floor',n:'Підлога',c:80,at:[0,.3,0],b:g=>hb(g,'#c9965a',0,.1,0,6,.2,5)},
- {id:'wallB',n:'Задня стіна',c:90,r:['floor'],at:[0,2.6,-2.4],b:g=>hb(g,'#f1e3c8',0,1.3,-2.4,6,2.4,.2)},
- {id:'wallL',n:'Ліва стіна',c:70,r:['floor'],at:[-2.9,2.6,0],b:g=>hb(g,'#ecd9b8',-2.9,1.3,0,.2,2.4,5)},
- {id:'wallR',n:'Права стіна',c:70,r:['floor'],at:[2.9,2.6,0],b:g=>hb(g,'#ecd9b8',2.9,1.3,0,.2,2.4,5)},
- {id:'win',n:'Вікна',c:60,r:['wallB'],at:[0,1.9,-2.3],b:g=>{[-1.8,1.8].forEach(x=>{hb(g,'#ffffff',x,1.5,-2.28,1.3,1.1,.08);hb(g,'#9fd4f2',x,1.5,-2.22,1.05,.85,.06)})}},
- {id:'roof',n:'Дах',c:200,r:['wallB','wallL','wallR'],at:[0,3.6,-1.4],b:g=>{hb(g,'#b5412e',0,2.95,-1.3,6.6,.18,3.4,[.5,0,0]);hb(g,'#8e3322',0,3.45,-2.6,6.6,.25,.3)}},
- {id:'chim',n:'Димохід',c:70,r:['roof'],at:[2,4.4,-1.8],b:g=>{hb(g,'#a65a4a',2,3.5,-2,.55,1.4,.55);hb(g,'#555',2,4.25,-2,.7,.12,.7)}},
- {id:'sofa',n:'Диван',c:120,r:['floor'],at:[-1.8,1.3,-1.2],b:g=>{hb(g,'#d9534f',-1.8,.5,-1.2,2,.5,.85);hb(g,'#c1403c',-1.8,.95,-1.55,2,.6,.25);hb(g,'#c1403c',-2.75,.7,-1.2,.2,.7,.85);hb(g,'#c1403c',-.85,.7,-1.2,.2,.7,.85)}},
- {id:'rug',n:'Килим',c:50,r:['floor'],at:[-1.5,.6,.8],b:g=>{hc_(g,'#4a90c8',-1.5,.22,.8,1.3,.03);hc_(g,'#f4d58a',-1.5,.24,.8,.8,.03)}},
- {id:'lamp',n:'Торшер',c:40,r:['floor'],at:[-2.6,2,-2],b:g=>{hc_(g,'#444',-2.6,.9,-2,.04,1.7);hs_(g,'#ffe08a',-2.6,1.8,-2,.3,.25)}},
- {id:'shelf',n:'Полиця з книжками',c:90,r:['wallL'],at:[-2.7,2.3,1.2],b:g=>{hb(g,'#8b5a2b',-2.7,1.1,1.2,.35,1.9,1.4);['#e63946','#2f6fe0','#2fae5a','#ffd23f','#8e54e9'].forEach((c,i)=>{hb(g,c,-2.55,.5+i*.32,1.2,.12,.22,1.1)})}},
- {id:'kcab',n:'Кухонна шафа',c:110,r:['floor'],at:[.8,1.4,-2.1],b:g=>{hb(g,'#7a8fa6',.8,.5,-2.05,2,1,.6);hb(g,'#eeeeee',.8,1.02,-2.05,2.1,.06,.65);hb(g,'#7a8fa6',.8,2,-2.2,2,.7,.35)}},
- {id:'fridge',n:'Холодильник',c:140,r:['floor'],at:[2.3,2.2,-2],b:g=>{hb(g,'#e9eef2',2.3,.95,-1.95,.8,1.7,.7);hb(g,'#b5c0c8',2.3,1.1,-1.58,.06,.5,.04)}},
- {id:'bowl',n:'Миска з кормом',c:30,r:['floor'],at:[1.2,.7,-.6],b:g=>{hc_(g,'#e63946',1.2,.3,-.6,.3,.12);hs_(g,'#8b5a2b',1.2,.37,-.6,.24,.1)}},
- {id:'bed',n:'Лежак для собаки',c:90,r:['floor'],at:[1.9,.8,1.1],b:g=>{hc_(g,'#b0667a',1.9,.28,1.1,.7,.16);hc_(g,'#f1c5cf',1.9,.34,1.1,.5,.12)}},
- {id:'toybox',n:'Скриня з іграшками',c:70,r:['floor'],at:[2.4,.9,.1],b:g=>{hb(g,'#e0a03a',2.4,.3,.1,.7,.5,.7);hs_(g,'#ffd23f',2.3,.65,.05,.16);hs_(g,'#8e54e9',2.5,.62,.2,.14)}},
- {id:'pic',n:'Картина з кісточкою',c:40,r:['wallB'],at:[0,2.2,-2.3],b:g=>{hb(g,'#6b4a2b',0,1.9,-2.27,1,.8,.06);hb(g,'#f4ecd8',0,1.9,-2.23,.88,.68,.04);hc_(g,'#e63946',0,1.9,-2.2,.04,.5)}},
- {id:'tub',n:'Ванна для грумінгу',c:150,at:[4.6,1.1,.5],b:g=>{hb(g,'#f4f4f6',4.6,.4,.5,1.6,.7,.9);hb(g,'#6fb8e8',4.6,.7,.5,1.4,.05,.7)}},
- {id:'f1',n:'Паркан (ліворуч)',c:100,at:[-5.4,1.4,0],b:g=>hsFence(g,[[-5.5,-3.5],[-5.5,-2.3],[-5.5,-1.1],[-5.5,.1],[-5.5,1.3],[-5.5,2.5],[-5.5,3.7]])},
- {id:'f2',n:'Паркан (спереду)',c:100,at:[0,1.4,6],b:g=>hsFence(g,[[-5.5,6],[-4.3,6],[-3.1,6],[-1.9,6],[-.7,6],[.5,6],[1.7,6],[2.9,6],[4.1,6],[5.3,6]])},
- {id:'f3',n:'Паркан (праворуч)',c:100,at:[5.6,1.4,2],b:g=>hsFence(g,[[5.5,-3.5],[5.5,-2.3],[5.5,-1.1],[5.5,.1],[5.5,1.3],[5.5,2.5],[5.5,3.7],[5.5,5.4]])},
- {id:'b1',n:'Кущ',c:60,at:[-4.3,1.6,3.4],b:g=>{hs_(g,'#3f7d2a',-4.3,.6,3.4,.8,.7,.8);hs_(g,'#4f9a36',-3.9,.8,3.7,.5)}},
- {id:'b2',n:'Кущ',c:60,at:[-2.6,1.6,4.8],b:g=>{hs_(g,'#3f7d2a',-2.6,.6,4.8,.8,.7,.8);hs_(g,'#4f9a36',-2.2,.8,4.5,.5)}},
- {id:'b3',n:'Кущ',c:60,at:[4.2,1.6,4.6],b:g=>{hs_(g,'#3f7d2a',4.2,.6,4.6,.8,.7,.8);hs_(g,'#4f9a36',3.8,.8,4.3,.5)}},
- {id:'topi',n:'Кущ-кісточка (скульптура)',c:200,r:['b1'],at:[-4.3,2.4,3.4],b:g=>{const c='#3fa03a';const s=part(CYL,c,[0,0,0],[.12,.9,.12],false);s.rotation.z=Math.PI/2;s.position.set(-4.3,1.55,3.4);g.add(s);[[-.45,.14],[-.45,-.14],[.45,.14],[.45,-.14]].forEach(a=>hs_(g,c,-4.3+a[0],1.55+a[1],3.4,.2))}},
- {id:'fount',n:'Фонтан',c:300,at:[0,1.8,4.2],b:g=>{hc_(g,'#aab2ba',0,.2,4.2,1.1,.4);hc_(g,'#5fb2e8',0,.38,4.2,.95,.05);hc_(g,'#aab2ba',0,.7,4.2,.15,.9);hs_(g,'#8fd0f5',0,1.3,4.2,.25)}},
- {id:'kennel',n:'Будка',c:150,at:[-4.4,1.6,.2],b:g=>{hb(g,'#b5773a',-4.4,.5,.2,1.3,1,1.2);hb(g,'#7a2a1e',-4.4,1.25,.2,1.5,.12,1.4,[0,0,0]);hb(g,'#7a2a1e',-4.4,1.15,-.35,1.5,.1,.5,[.5,0,0]);hb(g,'#1a1208',-3.76,.45,.2,.04,.55,.55)}},
- {id:'flow',n:'Клумба з квітами',c:80,at:[4.6,1,2.6],b:g=>{hb(g,'#6b4a2b',4.6,.15,2.6,1.6,.3,1.1);['#ff6b95','#ffd23f','#ffffff','#8e54e9','#ff8f3a','#ff6b95'].forEach((c,i)=>{const x=4.1+i*.2,z=2.3+(i%2)*.5;hc_(g,'#3f7d2a',x,.5,z,.02,.4);hs_(g,c,x,.75,z,.13)})}},
- {id:'tree',n:'Дерево',c:100,at:[-4.8,3.4,-2],b:g=>{hc_(g,'#7a4e2a',-4.8,1.3,-2,.22,2.6);hs_(g,'#4f8a3a',-4.8,3.1,-2,1.3,1.1,1.3)}},
- {id:'lamps',n:'Садові ліхтарі',c:90,at:[2.6,1.6,3.3],b:g=>{[-2.6,2.6].forEach(x=>{hc_(g,'#333',x,.8,3.3,.05,1.6);hs_(g,'#ffe9a0',x,1.7,3.3,.16)})}},
- {id:'stat',n:'Статуя собаки',c:400,r:['fount'],at:[4.8,1.9,-1.4],b:g=>{hb(g,'#c9ccd1',4.8,.3,-1.4,1.1,.6,1.1);const d=makeDogProc({body:'#a9aeb6',sag:'#8f959d',ear:'#8f959d',sc:1.4});d.position.set(4.8,.6,-1.4);d.rotation.y=-.6;g.add(d)}}];
-function hsMarker(s,ok){const m=new THREE.Group(),a=new THREE.Mesh(CONE,new THREE.MeshBasicMaterial({color:ok?0xffc83d:0x9aa4ad}));a.scale.set(.22,.42,.22);a.rotation.x=Math.PI;m.add(a);
- const p=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:ok?0xfff0a0:0xc8d0d6}));p.scale.setScalar(.14);p.position.y=.35;m.add(p);m.position.set(...s.at);m.userData={slot:s.id};return m}
+ // --- structure
+ {id:'gs',n:'Стіни першого поверху',c:200,at:[0,3.2,-3],b:g=>{hb(g,'#f1e3c8',0,1.5,-3,12.2,3,.2);hb(g,'#ecd9b8',-6.1,1.5,0,.2,3,6.2);hb(g,'#ecd9b8',6.1,1.5,0,.2,3,6.2);[-4,-.5,3.2].forEach(x=>hsWin(g,x,1.8))}},
+ {id:'slab1',n:'Перекриття другого поверху',c:250,r:['gs'],at:[0,3.5,3.2],b:g=>hb(g,'#b5864f',0,3.1,0,12.4,.2,6.4)},
+ {id:'fs',n:'Стіни другого поверху',c:250,r:['slab1'],at:[0,6.4,-3],b:g=>{hb(g,'#f4e8d2',0,4.7,-3,12.2,3,.2);hb(g,'#ecd9b8',-6.1,4.7,0,.2,3,6.2);hb(g,'#ecd9b8',6.1,4.7,0,.2,3,6.2);[-4,-.5,3.2].forEach(x=>hsWin(g,x,5.2))}},
+ {id:'roof',n:'Дах',c:350,r:['fs'],at:[0,7.8,-1.5],b:g=>{hb(g,'#b5412e',0,7.5,-1.3,12.8,.22,4.4,[.45,0,0]);hb(g,'#8e3322',0,8.1,-2.9,12.8,.3,.3)}},
+ {id:'chim',n:'Димохід',c:70,r:['roof'],at:[4,8.6,-2.3],b:g=>{hb(g,'#a65a4a',4,7.7,-2.3,.6,1.5,.6);hb(g,'#555',4,8.5,-2.3,.8,.12,.8)}},
+ {id:'elev',n:'Ліфт',c:400,r:['slab1'],at:[5.3,6.9,-1.6],b:g=>{[[4.7,-2.5],[5.9,-2.5],[4.7,-.8],[5.9,-.8]].forEach(p=>hb(g,'#8a96a3',p[0],3.3,p[1],.12,6.6,.12));hb(g,'#8a96a3',5.3,6.6,-1.65,1.3,.1,1.8);hb(g,'#b8c4cf',5.3,3.3,-2.5,1.2,6.4,.05);
+   const cab=new THREE.Group();hb(cab,'#d9dde2',5.3,.1,-1.65,1.1,.1,1.5);hb(cab,'#9fd4f2',5.3,1.0,-.95,1.1,1.8,.04);hb(cab,'#d9dde2',5.3,2.0,-1.65,1.1,.08,1.5);hb(cab,'#d9dde2',4.77,1.0,-1.65,.06,1.9,1.5);hb(cab,'#d9dde2',5.83,1.0,-1.65,.06,1.9,1.5);g.userData.cab=cab;g.add(cab)}},
+ // --- ground floor rooms
+ {id:'r_liv',n:'Вітальня: підлога й перегородка',c:120,r:['gs'],at:[-4,.8,2.6],b:g=>{hb(g,'#c9965a',-4,.12,0,4,.08,6);hsPart(g,-2,0)}},
+ {id:'sofa',n:'Диван',c:120,r:['r_liv'],at:[-4.2,1.5,-2],b:g=>{hb(g,'#d9534f',-4.2,.5,-2.1,2.2,.5,.85);hb(g,'#c1403c',-4.2,.95,-2.45,2.2,.6,.25);hb(g,'#c1403c',-5.3,.7,-2.1,.2,.7,.85);hb(g,'#c1403c',-3.1,.7,-2.1,.2,.7,.85)}},
+ {id:'tv',n:'Телевізор',c:150,r:['r_liv'],at:[-5.7,1.9,0],b:g=>{hb(g,'#5a3b22',-5.7,.35,0,.4,.6,1.6);hb(g,'#111418',-5.8,1.15,0,.08,.9,1.5);hb(g,'#2a4a6a',-5.75,1.15,0,.04,.78,1.4)}},
+ {id:'rug',n:'Килим',c:50,r:['r_liv'],at:[-3.4,.6,1.2],b:g=>{hc_(g,'#4a90c8',-3.4,.17,1.2,1.4,.03);hc_(g,'#f4d58a',-3.4,.19,1.2,.9,.03)}},
+ {id:'lamp',n:'Торшер',c:40,r:['r_liv'],at:[-2.5,2.2,-2.5],b:g=>{hc_(g,'#444',-2.5,.9,-2.5,.04,1.7);hs_(g,'#ffe08a',-2.5,1.8,-2.5,.3,.25)}},
+ {id:'r_kit',n:'Кухня: плитка й перегородка',c:120,r:['gs'],at:[-.2,.8,2.6],b:g=>{hb(g,'#d9e4ea',-.25,.12,0,3.5,.08,6);hsPart(g,1.5)}},
+ {id:'kcab',n:'Кухонні шафи',c:110,r:['r_kit'],at:[-.7,2.2,-2.5],b:g=>{hb(g,'#7a8fa6',-.7,.5,-2.5,2,1,.6);hb(g,'#eeeeee',-.7,1.02,-2.5,2.1,.06,.65);hb(g,'#7a8fa6',-.7,2.1,-2.7,2,.8,.35)}},
+ {id:'stove',n:'Плита',c:130,r:['r_kit'],at:[.7,1.4,-2.5],b:g=>{hb(g,'#cfd5da',.7,.5,-2.5,.8,1,.6);[-.15,.15].forEach(x=>[-.1,.1].forEach(z=>hc_(g,'#222',.7+x,1.03,-2.5+z,.1,.03)))}},
+ {id:'fridge',n:'Холодильник',c:140,r:['r_kit'],at:[1.1,2.3,-1.6],b:g=>{hb(g,'#e9eef2',1.1,.95,-1.6,.7,1.8,.7);hb(g,'#b5c0c8',1.1,1.2,-1.23,.05,.5,.04)}},
+ {id:'ktab',n:'Обідній стіл',c:90,r:['r_kit'],at:[-.2,1.3,.9],b:g=>{hb(g,'#b5773a',-.2,.7,.9,1.3,.08,.9);[[-.7,.5],[.3,.5],[-.7,1.3],[.3,1.3]].forEach(a=>hb(g,'#8b5a2b',a[0],.35,a[1],.08,.7,.08));hb(g,'#d9534f',-.2,.2,1.7,.4,.4,.4)}},
+ {id:'r_dog',n:'Собача кімната: підлога й перегородка',c:100,r:['gs'],at:[3,.8,2.6],b:g=>{hb(g,'#a8b89a',3,.12,0,3,.08,6);hsPart(g,4.5,0,'#e9dcc0')}},
+ {id:'dbed',n:'Лежак для собаки',c:90,r:['r_dog'],at:[2.4,.9,1.4],b:g=>{hc_(g,'#b0667a',2.4,.2,1.4,.75,.16);hc_(g,'#f1c5cf',2.4,.27,1.4,.55,.12)}},
+ {id:'dbowl',n:'Миски з їжею та водою',c:30,r:['r_dog'],at:[3.6,.7,-1.8],b:g=>{hc_(g,'#e63946',3.3,.2,-2.2,.28,.12);hs_(g,'#8b5a2b',3.3,.27,-2.2,.22,.09);hc_(g,'#2f6fe0',3.9,.2,-2.2,.28,.12);hc_(g,'#6fb8e8',3.9,.26,-2.2,.22,.03)}},
+ {id:'toybox',n:'Скриня з іграшками',c:70,r:['r_dog'],at:[3.6,1.2,.3],b:g=>{hb(g,'#e0a03a',3.7,.3,.3,.7,.5,.7);hs_(g,'#ffd23f',3.6,.65,.25,.16);hs_(g,'#8e54e9',3.8,.62,.4,.14)}},
+ {id:'pic',n:'Картина з кісточкою',c:40,r:['gs'],at:[-1.5,2.5,-2.8],b:g=>{hb(g,'#6b4a2b',-2,2.1,-2.85,1,.8,.06);hb(g,'#f4ecd8',-2,2.1,-2.81,.88,.68,.04);hc_(g,'#e63946',-2,2.1,-2.78,.04,.5)}},
+ // --- first floor rooms
+ {id:'r_bed',n:'Спальня: підлога й перегородка',c:130,r:['slab1'],at:[-4,F1+.8,2.6],b:g=>{hb(g,'#c9a06a',-4,F1+.12,0,4,.08,6);hsPart(g,-2,F1)}},
+ {id:'bbed',n:'Двоспальне ліжко',c:160,r:['r_bed'],at:[-4,F1+1.6,-1.6],b:g=>hsBed(g,-4,F1,-1.9,'#9a7ad6',2.2)},
+ {id:'bward',n:'Шафа для одягу',c:130,r:['r_bed'],at:[-5.1,F1+2.5,.6],b:g=>{hsWard(g,-5.2,F1,.2,'#8b6a4a');}},
+ {id:'bnight',n:'Тумбочка з лампою',c:50,r:['r_bed'],at:[-2.6,F1+1.3,-2.4],b:g=>{hb(g,'#8b5a2b',-2.6,F1+.3,-2.4,.5,.6,.5);hc_(g,'#444',-2.6,F1+.75,-2.4,.04,.3);hs_(g,'#ffe08a',-2.6,F1+1,-2.4,.2,.16)}},
+ {id:'r_kid',n:'Дитяча: підлога й перегородка',c:130,r:['slab1'],at:[-.2,F1+.8,2.6],b:g=>{hb(g,'#f0c987',-.25,F1+.12,0,3.5,.08,6);hsPart(g,1.5,F1,'#f7e3f0')}},
+ {id:'kbed',n:'Дитяче ліжко',c:120,r:['r_kid'],at:[-1,F1+1.3,-2],b:g=>hsBed(g,-1,F1,-2,'#4aa8d8',1.2)},
+ {id:'kshelf',n:'Полиця з іграшками',c:80,r:['r_kid'],at:[.5,F1+1.8,-2.6],b:g=>{hb(g,'#8b5a2b',.5,F1+1,-2.7,1.4,1.6,.4);['#e63946','#2f6fe0','#2fae5a','#ffd23f','#8e54e9'].forEach((c,i)=>hs_(g,c,-.05+i*.28,F1+.5+(i%2)*.6,-2.5,.15))}},
+ {id:'kward',n:'Шафа в дитячій',c:100,r:['r_kid'],at:[.6,F1+2.4,-.5],b:g=>hsWard(g,.5,F1,-1.2,'#f08fb0')},
+ {id:'krug',n:'Ігровий килим',c:50,r:['r_kid'],at:[-.4,F1+.6,1.4],b:g=>{hc_(g,'#6fd0a0',-.4,F1+.16,1.4,1.3,.03);hb(g,'#ffd23f',-.4,F1+.19,1.4,.5,.03,.5)}},
+ {id:'r_bath',n:'Ванна кімната: плитка й перегородка',c:140,r:['slab1'],at:[3,F1+.8,2.6],b:g=>{hb(g,'#bcdbe6',3,F1+.12,0,3,.08,6);hsPart(g,4.5,F1,'#d7ecf3')}},
+ {id:'bath',n:'Ванна',c:150,r:['r_bath'],at:[2.6,F1+1.3,-2.2],b:g=>{hb(g,'#f4f4f6',2.6,F1+.4,-2.2,1.8,.7,.9);hb(g,'#6fb8e8',2.6,F1+.7,-2.2,1.6,.05,.7);hc_(g,'#c0c8cf',3.4,F1+.9,-2.6,.04,.6)}},
+ {id:'toilet',n:'Унітаз',c:70,r:['r_bath'],at:[3.9,F1+1.1,-2.4],b:g=>{hb(g,'#f4f4f6',3.9,F1+.25,-2.4,.45,.5,.6);hb(g,'#f4f4f6',3.9,F1+.6,-2.65,.5,.5,.2)}},
+ {id:'sink',n:'Раковина з дзеркалом',c:60,r:['r_bath'],at:[1.9,F1+1.8,-.3],b:g=>{hb(g,'#e0e6ea',1.9,F1+.75,-.3,.5,.12,.8);hb(g,'#e0e6ea',1.9,F1+.4,-.3,.4,.7,.5);hb(g,'#bfe6f5',1.88,F1+1.6,-.3,.04,.8,.7)}},
+ {id:'wash',n:'Пральна машина',c:90,r:['r_bath'],at:[3.7,F1+1.4,.8],b:g=>{hb(g,'#e9eef2',3.7,F1+.45,.8,.8,.9,.7);hc_(g,'#6a7a88',3.7,F1+.5,1.16,.25,.06)}},
+ // --- balconies
+ {id:'balL',n:'Лівий балкон',c:150,r:['slab1'],at:[-4,F1+1.4,4.6],b:g=>{hb(g,'#b5864f',-4,3.1,4.2,4.4,.2,2.4);hsFence(g,[[-6.2,5.4],[-5,5.4],[-3.8,5.4],[-2.6,5.4],[-1.8,5.4]],F1);hsFence(g,[[-6.2,3.2],[-6.2,4.3],[-6.2,5.4]],F1);hs_(g,'#4f9a36',-5.5,F1+.5,4.8,.3);hs_(g,'#ff6b95',-5.5,F1+.85,4.8,.12);hb(g,'#6b4a2b',-3,F1+.2,4.6,1.4,.4,.5)}},
+ {id:'balR',n:'Правий балкон',c:150,r:['slab1'],at:[3,F1+1.4,4.6],b:g=>{hb(g,'#b5864f',3,3.1,4.2,4.4,.2,2.4);hsFence(g,[[.8,5.4],[2,5.4],[3.2,5.4],[4.4,5.4],[5.2,5.4]],F1);hsFence(g,[[5.2,3.2],[5.2,4.3],[5.2,5.4]],F1);hc_(g,'#8b5a2b',3,F1+.25,4.6,.4,.5);hb(g,'#d9534f',2.2,F1+.3,4.5,.5,.5,.5);hb(g,'#4a90c8',3.9,F1+.3,4.5,.5,.5,.5)}},
+ // --- front yard
+ {id:'ff',n:'Передній паркан',c:100,at:[0,1.6,10],b:g=>hsFence(g,hsLine(-10,10,10,10))},
+ {id:'fl',n:'Лівий паркан',c:100,at:[-10,1.6,0],b:g=>hsFence(g,hsLine(-10,-10,-10,10))},
+ {id:'fr',n:'Правий паркан',c:100,at:[10,1.6,0],b:g=>hsFence(g,hsLine(10,-10,10,10))},
+ {id:'b1',n:'Кущ',c:60,at:[-7,1.6,7],b:g=>{hs_(g,'#3f7d2a',-7,.6,7,.8,.7,.8);hs_(g,'#4f9a36',-6.6,.8,7.3,.5)}},
+ {id:'b2',n:'Кущ',c:60,at:[-4,1.6,8],b:g=>{hs_(g,'#3f7d2a',-4,.6,8,.8,.7,.8);hs_(g,'#4f9a36',-3.6,.8,7.7,.5)}},
+ {id:'b3',n:'Кущ',c:60,at:[6.5,1.6,8],b:g=>{hs_(g,'#3f7d2a',6.5,.6,8,.8,.7,.8);hs_(g,'#4f9a36',6.1,.8,7.7,.5)}},
+ {id:'topi',n:'Кущ-кісточка (скульптура)',c:200,r:['b1'],at:[-7,2.4,7],b:g=>{const c='#3fa03a',s=part(CYL,c,[-7,1.55,7],[.12,.9,.12],false);s.rotation.z=Math.PI/2;g.add(s);[[-.45,.14],[-.45,-.14],[.45,.14],[.45,-.14]].forEach(a=>hs_(g,c,-7+a[0],1.55+a[1],7,.2))}},
+ {id:'fount',n:'Фонтан',c:300,at:[0,1.8,7],b:g=>{hc_(g,'#aab2ba',0,.2,7,1.1,.4);hc_(g,'#5fb2e8',0,.38,7,.95,.05);hc_(g,'#aab2ba',0,.7,7,.15,.9);hs_(g,'#8fd0f5',0,1.3,7,.25)}},
+ {id:'kennel',n:'Будка',c:150,at:[-8,1.6,3],b:g=>{hb(g,'#b5773a',-8,.5,3,1.3,1,1.2);hb(g,'#7a2a1e',-8,1.15,2.65,1.5,.1,.7,[.5,0,0]);hb(g,'#7a2a1e',-8,1.15,3.35,1.5,.1,.7,[-.5,0,0]);hb(g,'#1a1208',-7.34,.45,3,.04,.55,.55)}},
+ {id:'flow',n:'Клумба з квітами',c:80,at:[7.5,1,4.5],b:g=>{hb(g,'#6b4a2b',7.5,.15,4.5,1.8,.3,1.2);['#ff6b95','#ffd23f','#ffffff','#8e54e9','#ff8f3a','#ff6b95'].forEach((c,i)=>{const x=6.9+i*.24,z=4.2+(i%2)*.5;hc_(g,'#3f7d2a',x,.5,z,.02,.4);hs_(g,c,x,.75,z,.13)})}},
+ {id:'lamps',n:'Садові ліхтарі',c:90,at:[3,1.9,5.5],b:g=>{[-3,3].forEach(x=>{hc_(g,'#333',x,.8,5.5,.05,1.6);hs_(g,'#ffe9a0',x,1.7,5.5,.16)})}},
+ // --- backyard
+ {id:'tree',n:'Дерево на задньому дворі',c:100,at:[-6.5,3.6,-6.5],b:g=>{hc_(g,'#7a4e2a',-6.5,1.3,-6.5,.25,2.6);hs_(g,'#4f8a3a',-6.5,3.3,-6.5,1.4,1.2,1.4)}},
+ {id:'stat',n:'Статуя собаки',c:400,at:[6,2.2,-6.5],b:g=>{hb(g,'#c9ccd1',6,.3,-6.5,1.1,.6,1.1);const d=makeDogProc({body:'#a9aeb6',sag:'#8f959d',ear:'#8f959d',sc:1.4});d.position.set(6,.6,-6.5);d.rotation.y=-.6;g.add(d)}},
+ {id:'tub',n:'Зона грумінгу (ванна)',c:150,at:[-2.5,1.4,-6.3],b:g=>{hb(g,'#f4f4f6',-2.5,.4,-6.3,1.8,.7,.95);hb(g,'#6fb8e8',-2.5,.7,-6.3,1.6,.05,.75);hc_(g,'#c0c8cf',-1.8,.9,-6.6,.04,.6)}},
+ {id:'sand',n:'Пісочниця для собак',c:80,at:[1,1,-6.5],b:g=>{hb(g,'#8b5a2b',1,.2,-6.5,2,.4,1.6);hb(g,'#e8cf8a',1,.32,-6.5,1.8,.1,1.4);hs_(g,'#e63946',.6,.45,-6.4,.15)}},
+ {id:'bbq',n:'Мангал і лавка',c:90,at:[3.7,1.4,-5.2],b:g=>{hc_(g,'#333',3.7,.5,-5.2,.35,.6);hb(g,'#111',3.7,.82,-5.2,.5,.05,.5);hb(g,'#8b5a2b',2.2,.4,-5.4,1.4,.1,.5);hb(g,'#8b5a2b',2.2,.2,-5.4,1.2,.4,.08)}},
+ {id:'gard',n:'Грядки',c:80,at:[-9,1.2,-4],b:g=>{[-1.2,0,1.2].forEach(z=>{hb(g,'#5a3b22',-9,.2,-4+z,1,.4,.8);hs_(g,'#4aa83a',-9,.5,-4+z,.3);hs_(g,'#e8742a',-8.8,.45,-4+z,.15)})}},
+ {id:'fb',n:'Задній паркан',c:100,at:[0,1.6,-10],b:g=>hsFence(g,hsLine(-10,-10,10,-10))},
+ {id:'pool',n:'Басейн для собак',c:200,at:[8,1.4,-3],b:g=>{hc_(g,'#cfd5da',8,.25,-3,1.5,.5);hc_(g,'#5fb2e8',8,.46,-3,1.35,.05);hs_(g,'#ff9f1c',8.2,.55,-3,.2,.12,.2)}}];
+function hsMarker(s,ok){const m=new THREE.Group(),a=new THREE.Mesh(CONE,new THREE.MeshBasicMaterial({color:ok?0xffc83d:0x9aa4ad}));a.scale.set(.3,.55,.3);a.rotation.x=Math.PI;m.add(a);
+ const p=new THREE.Mesh(SPH,new THREE.MeshBasicMaterial({color:ok?0xfff0a0:0xc8d0d6}));p.scale.setScalar(.2);p.position.y=.45;m.add(p);m.position.set(...s.at);m.userData={slot:s.id};return m}
 function hsBuild(){
- const sc=new THREE.Scene();sc.background=lc('#a9d0ee');sc.fog=new THREE.Fog(lc('#dbe9ee'),20,60);
- sc.add(new THREE.HemisphereLight(0xdfeeff,0x8a9a68,.8));const dl=new THREE.DirectionalLight(0xfff1d6,1.3);dl.position.set(8,12,7);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);Object.assign(dl.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:40});dl.shadow.bias=-.0005;sc.add(dl);
- const tg=noiseTex('#6f9a45',['#4d7d2e','#8fc060','#3f6a28','#a5d070'],128,true);tg.repeat.set(14,14);
- const gr=new THREE.Mesh(CYL,new THREE.MeshStandardMaterial({map:tg,roughness:.95}));gr.scale.set(11,.3,11);gr.position.y=-.15;gr.receiveShadow=true;sc.add(gr);
- sc.add(part(BOX,'#9aa0a6',[0,.02,0],[6.2,.06,5.2],false),part(BOX,'#c9b27a',[0,.01,5.2],[1.6,.04,3.2],false));
+ const sc=new THREE.Scene();sc.background=lc('#a9d0ee');sc.fog=new THREE.Fog(lc('#dbe9ee'),30,80);
+ sc.add(new THREE.HemisphereLight(0xdfeeff,0x8a9a68,.8));const dl=new THREE.DirectionalLight(0xfff1d6,1.3);dl.position.set(10,18,12);dl.castShadow=true;dl.shadow.mapSize.set(2048,2048);Object.assign(dl.shadow.camera,{left:-16,right:16,top:16,bottom:-16,near:1,far:60});dl.shadow.bias=-.0005;sc.add(dl);
+ const tg=noiseTex('#6f9a45',['#4d7d2e','#8fc060','#3f6a28','#a5d070'],128,true);tg.repeat.set(20,20);
+ const gr=new THREE.Mesh(CYL,new THREE.MeshStandardMaterial({map:tg,roughness:.95}));gr.scale.set(17,.3,17);gr.position.y=-.15;gr.receiveShadow=true;sc.add(gr);
+ sc.add(part(BOX,'#9aa0a6',[0,.02,0],[12.4,.06,6.4],false),part(BOX,'#c9b27a',[0,.01,6.5],[2,.04,6.6],false));
  HS.sc=sc;HS.items={};HS.mk=new THREE.Group();sc.add(HS.mk);HS.dirt=new THREE.Group();sc.add(HS.dirt);
  HSLOTS.forEach(s=>{if(S.hs[s.id]){const g=new THREE.Group();s.b(g);sc.add(g);HS.items[s.id]=g}});
- HS.cm=new THREE.PerspectiveCamera(42,16/9,.1,90)}
+ HS.cm=new THREE.PerspectiveCamera(42,16/9,.1,120)}
 function hsMarks(){HS.mk.clear();HSLOTS.forEach(s=>{if(S.hs[s.id])return;const ok=!(s.r||[]).some(x=>!S.hs[x]);HS.mk.add(hsMarker(s,ok))})}
-function hsDirtMarks(){HS.dirt.clear();for(let i=0;i<(S.dirt||0);i++){const p=DSPOT[i],g=new THREE.Group();const m=part(CYL,'#4a3322',[0,0,0],[.5,.03,.38],false);g.add(m);[[.3,.2],[-.25,.25],[.1,-.3]].forEach(a=>g.add(part(CYL,'#3a281a',[a[0],.01,a[1]],[.12,.03,.1],false)));[-.1,.1].forEach(x=>g.add(part(SPH,'#2a1c12',[x,.05,.05],[.07,.03,.09],false)));g.position.set(p[0],p[1]+.03,p[2]);g.userData={dirt:i};HS.dirt.add(g)}}
-function hsHud(){dirtTick();$('#hsc').textContent=`🪙 ${S.coins}   🐾 Брудних плям: ${S.dirt||0}`}
+function hsDirtMarks(){HS.dirt.clear();for(let i=0;i<(S.dirt||0);i++){let p=DSPOT[i];if(p[1]>1&&!S.hs.slab1)p=[p[0],.03,p[2]+5];const g=new THREE.Group();g.add(part(CYL,'#4a3322',[0,0,0],[.5,.03,.38],false));[[.3,.2],[-.25,.25],[.1,-.3]].forEach(a=>g.add(part(CYL,'#3a281a',[a[0],.01,a[1]],[.12,.03,.1],false)));[-.1,.1].forEach(x=>g.add(part(SPH,'#2a1c12',[x,.05,.05],[.07,.03,.09],false)));g.position.set(p[0],p[1]+.03,p[2]);g.userData={dirt:i};HS.dirt.add(g)}}
+function hsHud(){dirtTick();const n=Object.keys(S.hs||{}).length;$('#hsc').textContent=`🪙 ${S.coins}   🐾 Плям: ${S.dirt||0}   🏠 ${n}/${HSLOTS.length}`}
 function hsOpen(){
  S.hs=S.hs||{};hideTitle();dirtTick();
  if(!HS.sc||HS.stale)hsBuild();
- hsMarks();hsDirtMarks();hsHud();HS.sel=null;$('#hsp').innerHTML='Торкнись золотої стрілки, щоб купити частину будинку, або бруду — щоб прибрати.';
+ hsMarks();hsDirtMarks();hsHud();HS.sel=null;$('#hsp').innerHTML='Торкнись золотої стрілки, щоб купити частину будинку, або бруду — щоб прибрати. Крути камеру пальцем.';
  if(!HS.r){HS.r=realize(new THREE.WebGLRenderer({canvas:$('#hcv'),antialias:true}))}HS.r.setPixelRatio(Math.min(devicePixelRatio,2));
  $('#hs').hidden=false;HS.on=true;HS.last=performance.now();music('home');HS.raf=requestAnimationFrame(hsLoop)}
 function hsClose(){HS.on=false;cancelAnimationFrame(HS.raf);$('#hs').hidden=true;save();showTitle()}
 function hsSel(id){const s=HSLOTS.find(x=>x.id===id);HS.sel=s;const need=(s.r||[]).filter(x=>!S.hs[x]).map(x=>HSLOTS.find(y=>y.id===x).n);
- $('#hsp').innerHTML=need.length?`<b>${s.n}</b> — спочатку: ${need.join(', ')}`:`<b>${s.n}</b> — ${s.c} 🪙 <button class="buy" id="hsbuy" ${S.coins<s.c?'disabled':''}>Купити</button>${S.coins<s.c?' <small>Не вистачає монет: пройди рівні в «Грати»</small>':''}`;
+ $('#hsp').innerHTML=need.length?`<b>${s.n}</b> — спочатку: ${need.join(', ')}`:`<b>${s.n}</b> — ${s.c} 🪙 <button class="buy" id="hsbuy" ${S.coins<s.c?'disabled':''}>Купити</button>${S.coins<s.c?' <small>Не вистачає монет: пройди рівні в «Матч-3»</small>':''}`;
  const b=$('#hsbuy');if(b)b.onclick=()=>{if(S.coins<s.c)return;S.coins-=s.c;S.hs[s.id]=1;save();const g=new THREE.Group();s.b(g);HS.sc.add(g);HS.items[s.id]=g;g.scale.setScalar(.01);HS.pop=HS.pop||[];HS.pop.push({g,t:0});sfx('win');hsMarks();hsHud();$('#hsp').innerHTML=`✅ ${s.n} збудовано!`}}
 function hsLoop(now){if(!HS.on)return;const dt=Math.min(.05,(now-HS.last)/1000);HS.last=now;const t=now/1000;
  const cv=$('#hcv'),w=cv.clientWidth,h=cv.clientHeight;if(w&&(HS.w!==w||HS.h!==h)){HS.w=w;HS.h=h;HS.r.setSize(w,h,false);HS.cm.aspect=w/h;HS.cm.updateProjectionMatrix()}
- const d=HS.dist+(w<h?4:0),cp=Math.cos(HS.pitch);HS.cm.position.set(Math.sin(HS.yaw)*d*cp,Math.sin(HS.pitch)*d+1,Math.cos(HS.yaw)*d*cp+1);HS.cm.lookAt(0,1,1);
- HS.mk.children.forEach((m,i)=>{m.position.y=m.position.y+(HS.mk.children.length?0:0);m.rotation.y=t*2;m.children[0].position.y=Math.sin(t*3+i)*.08});
- (HS.pop||[]).forEach(p=>{p.t+=dt;const u=Math.min(1,p.t/.4),e=1-Math.pow(1-u,3),o=1+Math.sin(u*3.14)*.15;p.g.scale.setScalar(Math.max(.01,e*o))});HS.pop=(HS.pop||[]).filter(p=>p.t<.4);
+ const d=HS.dist+(w<h?10:0),cp=Math.cos(HS.pitch);HS.cm.position.set(Math.sin(HS.yaw)*d*cp,Math.sin(HS.pitch)*d+2,Math.cos(HS.yaw)*d*cp+1);HS.cm.lookAt(0,2.5,1);
+ HS.mk.children.forEach((m,i)=>{m.rotation.y=t*2;m.children[0].position.y=Math.sin(t*3+i)*.1});
+ const el=HS.items.elev;if(el&&el.userData.cab)el.userData.cab.position.y=.1+(S.hs.slab1?(Math.sin(t*.45)*.5+.5)*F1:0);
+ (HS.pop||[]).forEach(p=>{p.t+=dt;const u=Math.min(1,p.t/.4),e=1-Math.pow(1-u,3),o=1+Math.sin(u*3.14)*.12;p.g.scale.setScalar(Math.max(.01,e*o))});HS.pop=(HS.pop||[]).filter(p=>p.t<.4);
  HS.r.render(HS.sc,HS.cm);HS.raf=requestAnimationFrame(hsLoop)}
 (()=>{const cv=$('#hcv');let dn=null;const ray=new THREE.Raycaster(),v=new THREE.Vector2();
  cv.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,m:false};cv.setPointerCapture(e.pointerId)});
- cv.addEventListener('pointermove',e=>{if(!dn)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;if(Math.hypot(dx,dy)>6)dn.m=true;if(dn.m){HS.yaw-=(e.clientX-(dn.lx||dn.x))*.008;HS.pitch=Math.max(.15,Math.min(1.35,HS.pitch+(e.clientY-(dn.ly||dn.y))*.006))}dn.lx=e.clientX;dn.ly=e.clientY});
+ cv.addEventListener('pointermove',e=>{if(!dn)return;if(Math.hypot(e.clientX-dn.x,e.clientY-dn.y)>6)dn.m=true;if(dn.m){HS.yaw-=(e.clientX-(dn.lx||dn.x))*.008;HS.pitch=Math.max(.12,Math.min(1.35,HS.pitch+(e.clientY-(dn.ly||dn.y))*.006))}dn.lx=e.clientX;dn.ly=e.clientY});
  cv.addEventListener('pointerup',e=>{if(!dn)return;const mv=dn.m;dn=null;if(mv)return;const b=cv.getBoundingClientRect();v.set((e.clientX-b.left)/b.width*2-1,-((e.clientY-b.top)/b.height)*2+1);ray.setFromCamera(v,HS.cm);
   const hd=ray.intersectObjects(HS.dirt.children,true)[0];if(hd){let o=hd.object;while(o&&!(o.userData&&o.userData.dirt!==undefined))o=o.parent;if(o){S.dirt=Math.max(0,(S.dirt||0)-1);S.coins+=5;if(!S.dirt)S.dirtT=Date.now();save();sfx('coin');hsDirtMarks();hsHud();$('#hsp').textContent=S.dirt?`🧽 Чисто! +5 🪙. Залишилось плям: ${S.dirt}`:'✨ Дім блищить! Собаки скоро знову нашкодять.';return}}
   const hm=ray.intersectObjects(HS.mk.children,true)[0];if(hm){let o=hm.object;while(o&&!(o.userData&&o.userData.slot))o=o.parent;if(o)hsSel(o.userData.slot)}});
- cv.addEventListener('wheel',e=>{HS.dist=Math.max(7,Math.min(22,HS.dist+e.deltaY*.01));e.preventDefault()},{passive:false});
+ cv.addEventListener('wheel',e=>{HS.dist=Math.max(10,Math.min(36,HS.dist+e.deltaY*.02));e.preventDefault()},{passive:false});
  $('#hsx').onclick=hsClose})();
 
 function maybePick(){if(S.picked)return;if(S.skins.length>1){S.picked=1;save()}else showPick()}
