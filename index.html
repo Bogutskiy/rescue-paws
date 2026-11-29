@@ -56,6 +56,9 @@ button{min-height:40px}.mini{min-height:32px}
 canvas#cv{aspect-ratio:auto;height:100%}
 #run .hint{display:none}
 .stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.14;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#pick{position:fixed;inset:0;z-index:21;background:rgba(23,48,74,.6);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.pbox{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:14px;max-width:560px;width:100%;display:flex;flex-direction:column;gap:8px}
+.pbox h2{font:800 24px var(--display);margin:0}
 #rot{display:none;position:absolute;inset:0;z-index:4;background:rgba(23,48,74,.88);color:#fff;align-items:center;justify-content:center;text-align:center;font:800 22px var(--display);padding:24px}
 @media (orientation:portrait){#rot{display:flex}}
 @media (max-height:500px){#res .box{padding:10px 14px;gap:3px}#res h2{font-size:22px}}
@@ -83,19 +86,21 @@ canvas#cv{aspect-ratio:auto;height:100%}
  </section>
 </div>
 
+<div id="pick" hidden><div class="pbox"><h2>Обери напарника</h2><div class="hint" style="text-align:left">Одна безкоштовна собака на старт. Інші можна купити пізніше.</div><div id="pcards" style="display:flex;flex-direction:column;gap:8px"></div></div></div>
 <div id="dlg" hidden><div class="dbox"><div class="av" id="dav"></div><div class="dtx"><b id="dnm"></b><small id="drl"></small><p id="dtxt"></p></div><button class="buy" id="dnext">Далі</button></div></div>
 <script src="three.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const KEY='rescuepaws.beta1';
 const SKINS=[
- {id:'gsd',n:'Німецька вівчарка',sz:'Велика',body:'#c98a3d',sag:'#2b2b2b',ear:'#2b2b2b',cost:0,cur:'c',perk:'Збалансована',sc:1,st:{}},
- {id:'bichon',n:'Бішон-фризе',sz:'Мала',body:'#f5f5f2',sag:'#f5f5f2',ear:'#e4e4de',cost:400,cur:'c',perk:'+15% монет',sc:.8,st:{coin:1.15}},
- {id:'corgi',n:'Вельш-коргі пемброк',sz:'Мала',body:'#e09a4a',sag:'#fff',ear:'#e09a4a',cost:700,cur:'c',perk:'−20% витрата сил',sc:.85,st:{drain:.8}},
- {id:'jack',n:'Джек-рассел-тер’єр',sz:'Мала',body:'#fff',sag:'#b5651d',ear:'#b5651d',cost:1000,cur:'c',perk:'Вищий стрибок',sc:.82,st:{jump:1.1}},
- {id:'yorkie',n:'Йоркширський тер’єр',sz:'Мала',body:'#7a5a3a',sag:'#5a6b82',ear:'#7a5a3a',cost:30,cur:'g',perk:'Магніт для монет',sc:.75,st:{magnet:110}},
- {id:'pug',n:'Мопс',sz:'Мала',body:'#d9b98a',sag:'#d9b98a',ear:'#2b2b2b',cost:50,cur:'g',perk:'Щит на старті',sc:.8,st:{shield:1}},
- {id:'cadebou',n:'Ка де Бо',sz:'Велика · Преміум',body:'#b98a55',sag:'#4a3322',ear:'#2f2217',cost:300,cur:'g',perk:'Щит + ×1.25 монет + −10% витрата сил',sc:1.05,prem:1,st:{coin:1.25,shield:1,drain:.9}}];
+ {id:'gsd',n:'Німецька вівчарка',sz:'Велика',body:'#c98a3d',sag:'#2b2b2b',ear:'#2b2b2b',cost:600,cur:'c',perk:'Витривала: −10% витрати сил',sc:1,st:{drain:.9},desc:'Відважна й слухняна службова собака з відмінним нюхом. Рятує людей і завжди тримається команди.'},
+ {id:'collie',n:'Бордер-колі',sz:'Середня',body:'#f5f5f5',sag:'#1c1c1c',ear:'#1c1c1c',cost:600,cur:'c',perk:'Спритний: стрибок +8%',sc:.92,st:{jump:1.08},desc:'Найрозумніша й найспритніша пастуша порода. Швидко вчиться й майже не втомлюється.'},
+ {id:'corgi',n:'Вельш-коргі пемброк',sz:'Мала',body:'#e09a4a',sag:'#fff',ear:'#e09a4a',cost:600,cur:'c',perk:'Нюх: магніт для монет',sc:.85,st:{magnet:90},desc:'Жвавий пастуший пес на коротких лапах із веселим характером і чудовим нюхом.'},
+ {id:'bichon',n:'Бішон-фризе',sz:'Мала',body:'#f5f5f2',sag:'#f5f5f2',ear:'#e4e4de',cost:400,cur:'c',perk:'+15% монет',sc:.8,st:{coin:1.15},desc:'Маленька пухнаста кучерява «хмаринка», привітна й дуже товариська.'},
+ {id:'jack',n:'Джек-рассел-тер’єр',sz:'Мала',body:'#fff',sag:'#b5651d',ear:'#b5651d',cost:1000,cur:'c',perk:'Вищий стрибок',sc:.82,st:{jump:1.1},desc:'Невеликий мисливець із бездонною енергією, що стрибає вище за власний зріст.'},
+ {id:'yorkie',n:'Йоркширський тер’єр',sz:'Мала',body:'#7a5a3c',sag:'#5a6b82',ear:'#7a5a3c',cost:30,cur:'g',perk:'Магніт для монет',sc:.75,st:{magnet:110},desc:'Крихітний, але хоробрий пес із довгою шовковистою шерстю.'},
+ {id:'pug',n:'Мопс',sz:'Мала',body:'#d9b98a',sag:'#d9b98a',ear:'#2b2b2b',cost:50,cur:'g',perk:'Щит на старті',sc:.8,st:{shield:1},desc:'Кумедний компактний друг із кирпатим носом і добрим характером.'},
+ {id:'cadebou',n:'Ка де Бо',sz:'Велика · Преміум',body:'#b98a55',sag:'#4a3322',ear:'#2f2217',cost:300,cur:'g',perk:'Щит + ×1.25 монет + −10% витрата сил',sc:1.05,prem:1,st:{coin:1.25,shield:1,drain:.9},desc:'Мальоркинський мастиф: міцний, мужній охоронець із ніжним серцем.'}];
 const FOOD=[
  {id:'bone',e:'🦴',n:'Кістка',d:'+30 сил на старті',cost:40,cur:'c'},
  {id:'steak',e:'🥩',n:'Стейк',d:'Магніт для монет',cost:60,cur:'c'},
@@ -240,7 +245,7 @@ musBtn();
 const CH={mar:{n:'Марійка',r:'Диспетчерка «Лапи-1»',c:'#3a86c8'},mer:{n:'Олена Гребінь',r:'Мер Затишного',c:'#8e44ad'},yar:{n:'Ярослава Богуцька',r:'Командир «Лапи-1»',c:'#c0392b'},tar:{n:'Тарас Громов',r:'Кінолог-інструктор',c:'#2e7d4f'}};
 const INTRO=[['mar','Увага, пости! Після бурі в Затишному немає світла, мости пошкоджені, а люди чекають допомоги.'],
  ['mer','Я мер, Олена Гребінь. До Дня міста лишилися місяці. Мені потрібні не обіцянки, а результат. Покажіть, що собаки на це здатні.'],
- ['yar','Командир «Лапи-1» Ярослава Богуцька. Правило одне: ми не кидаємо нікого. Ось Рекс, німецька вівчарка. Тепер він ваш напарник.'],
+ ['yar','Командир «Лапи-1» Ярослава Богуцька. Правило одне: ми не кидаємо нікого. Зараз оберіть напарника: велику, середню чи малу собаку. Далі ви працюватимете як команда.'],
  ['tar','Я Тарас Громов, навчатиму вас. Тримай шкалу сил: збирай їжу на бігу, а перед виходом бери бусти з холодильника. У повітрі стрибни ще раз, і вийде трюк. Вперед, на перше кошеня!']];
 const WINQ=[['yar','Перше кошеня врятоване. Так починається наша служба. Гарна робота.'],['mer','Місто бачить вашу роботу. У центрі знову світло. Продовжуйте.'],['tar','Ти вже майже професіонал. Прикрась двір: собаці теж потрібен відпочинок.'],['yar','Забудовник Кошель скуповує двори під парковку. Затишні двори це наша відповідь. Прикрашайте.']];
 const YAR_AV='<svg viewBox="0 0 100 100" width="100%" height="100%"><ellipse cx="50" cy="56" rx="35" ry="40" fill="#8a5a3c"/><path d="M8 100Q12 74 50 74Q88 74 92 100Z" fill="#5fc4b0"/><path d="M38 74L50 100L62 74Z" fill="#1b1b22"/><ellipse cx="50" cy="52" rx="24" ry="27" fill="#f6d5bd"/><path d="M25 48Q28 20 50 20Q72 20 75 48Q62 33 50 36Q38 33 25 48Z" fill="#8a5a3c"/><path d="M25 40Q50 30 75 40L75 46Q50 37 25 46Z" fill="#2a3f9e"/><rect x="42" y="34" width="16" height="9" rx="2" fill="#cfd8e0" stroke="#555" stroke-width=".8"/><circle cx="50" cy="38.5" r="2" fill="#444"/><ellipse cx="40" cy="55" rx="5" ry="6.5" fill="#3b2417"/><ellipse cx="60" cy="55" rx="5" ry="6.5" fill="#3b2417"/><circle cx="42" cy="52.5" r="2" fill="#fff"/><circle cx="62" cy="52.5" r="2" fill="#fff"/><circle cx="38.5" cy="58" r="1" fill="#fff"/><circle cx="58.5" cy="58" r="1" fill="#fff"/><circle cx="35" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><circle cx="65" cy="63" r="4" fill="#f2a9a0" opacity=".5"/><path d="M44 66Q50 71 56 66" stroke="#b5604f" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="26" cy="59" r="1.8" fill="#e0a800"/><circle cx="74" cy="59" r="1.8" fill="#e0a800"/></svg>';
@@ -273,9 +278,9 @@ function panel(){
   '<div class="note">На старті забігу з’їдається по одній порції кожної їжі, що лежить у холодильнику.</div>';
  }else if(tab==='skins'){
   h=SKINS.map(k=>{const own=S.skins.includes(k.id);const on=S.skin===k.id;
-   return `<div class="card${k.prem?' prem':''}"><div class="sw" style="background:linear-gradient(135deg,${k.body} 50%,${k.sag} 50%)"></div><div class="tx"><b>${k.prem?'★ ':''}${k.n}</b><small>${k.sz} · ${k.perk}</small></div>`+
+   return `<div class="card${k.prem?' prem':''}"><div class="sw" style="background:linear-gradient(135deg,${k.body} 50%,${k.sag} 50%)"></div><div class="tx"><b>${k.prem?'★ ':''}${k.n}</b><small>${k.sz} · ${k.perk}</small><br><small>${k.desc}</small></div>`+
    (own?`<button data-act="pick" data-id="${k.id}" ${on?'disabled':''}>${on?'Обрано':'Обрати'}</button>`:`<button class="buy" data-act="skin" data-id="${k.id}" ${can(k.cost,k.cur)?'':'disabled'}>${money(k.cost,k.cur)}</button>`)+'</div>'}).join('')+
-  '<div class="note">Ще 40 порід зі списку додамо в наступних збірках. 💎 у бета-версії видаються кнопкою «+50 💎 демо» без реальної оплати.</div>';
+  '<div class="note">Ще 39 порід зі списку додамо в наступних збірках. 💎 у бета-версії видаються кнопкою «+50 💎 демо» без реальної оплати.</div>';
  }else{
   h=DECOR.map(d=>{const own=S.decor.includes(d.id);return `<div class="card"><div class="ic">${d.e}</div><div class="tx"><b>${d.n}</b><small>Комфорт +${d.c}</small></div>`+
    (own?'<button disabled>Стоїть</button>':`<button class="buy" data-act="decor" data-id="${d.id}" ${can(d.cost,'c')?'':'disabled'}>${money(d.cost,'c')}</button>`)+'</div>'}).join('');
@@ -439,7 +444,10 @@ addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)){i
 $('#play').onclick=()=>{goFull();startRun()};
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
 refresh();requestAnimationFrame(homeLoop);music('home');
-if(!S.intro)say(INTRO,()=>{S.intro=1;save()});
+function showPick(){$('#pcards').innerHTML=['gsd','collie','corgi'].map(id=>{const k=SKINS.find(x=>x.id===id);return `<div class="card"><div class="sw" style="background:linear-gradient(135deg,${k.body} 50%,${k.sag} 50%)"></div><div class="tx"><b>${k.sz}: ${k.n}</b><small>${k.desc}</small><br><small>Перк: ${k.perk}</small></div><button class="buy" data-pick="${id}">Обрати</button></div>`}).join('');$('#pick').hidden=false}
+$('#pcards').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;const id=b.dataset.pick;S.skins=[id];S.skin=id;S.picked=1;$('#pick').hidden=true;refresh()};
+function maybePick(){if(S.picked)return;if(S.skins.length>1){S.picked=1;save()}else showPick()}
+if(!S.intro)say(INTRO,()=>{S.intro=1;save();maybePick()});else maybePick();
 </script>
 
 </html>
